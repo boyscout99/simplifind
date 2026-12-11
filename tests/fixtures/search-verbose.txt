@@ -1,0 +1,19 @@
+1. Recipes/Focaccia.md — Focaccia (score 1.00, dense+bm25)
+> …caccia
+> 
+> 500g flour, 400g water, 10g salt, 5g dried yeast. Mix, rest four hours, dimple
+
+2. Recipes/Sourdough.md — Sourdough (score 0.05, dense+bm25)
+> …off the bulk.
+> - Dense with a tight crumb — under-proofed, or the starter was not at peak.
+> - Burnt base — put a baking tray on the shelf below.
+
+3. Recipes/Sourdough.md — Sourdough (score 0.00, dense+bm25)
+> ## Timings
+> 
+> - 09:00 — levain: 30g starter, 60g flour, 60g water
+
+4. Recipes/Sourdough.md — Sourdough (score 0.00, dense)
+> # Sourdough
+> 
+> My working loaf. Nothing clever, but it is repeatable, which is the only thing I

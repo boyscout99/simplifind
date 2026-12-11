@@ -1,0 +1,24 @@
+1. Projects/Atlas/Atlas-Migration-Log.md — Atlas — Migration Log (score 1.00, dense)
+> ## 2024-02-27 — dual-read gate met
+> 
+> Fourteen days, 0.4 mismatches per million, three mismatch classes, all explained:
+
+2. Reference/Scratch.md — Scratch (score 0.55, dense)
+> # Scratch
+> 
+> Deliberately orphaned: no tags, no wikilinks, nothing links here. Exists so
+
+3. Projects/Atlas/Atlas-Migration-Log.md — Atlas — Migration Log (score 0.48, dense)
+> ## 2024-03-04 — shard 0 read cutover
+> 
+> Flipped the read path for shard 0 at 06:40, which is the quietest ten minutes of
+
+4. Reference/Networking/TCP-Congestion.md — TCP congestion control — a working model (score 0.34, dense)
+> ## CUBIC
+> 
+> The Linux default since 2.6.19. After a loss, it sets a target equal to the
+
+5. Reference/Databases/Sharding.md — Sharding (score 0.25, graph) (via Projects/Atlas/Atlas.md)
+> # Sharding
+> 
+> Notes on why [[Atlas]] shards in the application rather

@@ -1,0 +1,227 @@
+/* ---- Search modal ---- */
+
+.obsearch-hit {
+  display: block;
+  padding: 6px 0;
+}
+
+.obsearch-hit-header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.obsearch-hit-title {
+  flex: 1;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.obsearch-hit-score {
+  color: var(--text-faint);
+  font-family: var(--font-monospace);
+  font-size: var(--font-smallest);
+}
+
+.obsearch-hit-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-smallest);
+}
+
+.obsearch-hit-path {
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.obsearch-hit-via {
+  flex-shrink: 0;
+  padding: 0 6px;
+  border-radius: var(--radius-s);
+  background-color: var(--background-modifier-border);
+  color: var(--text-muted);
+}
+
+.obsearch-hit-excerpt {
+  margin-top: 4px;
+  padding-left: 8px;
+  border-left: 2px solid var(--background-modifier-border);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.4;
+  white-space: pre-wrap;
+  /* Excerpts run to three lines; clamp so one long hit can't push the rest off screen. */
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.obsearch-status {
+  padding: 8px 0;
+  color: var(--text-muted);
+}
+
+.obsearch-status-detail {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--font-smallest);
+  user-select: text;
+}
+
+/* ---- Status bar ---- */
+
+.obsearch-status-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.obsearch-status-bar-icon {
+  display: flex;
+}
+
+/* Clickable only when stopped — that is the state the click acts on. */
+.obsearch-status-bar-off {
+  color: var(--text-faint);
+  cursor: pointer;
+}
+
+.obsearch-status-bar-off:hover {
+  color: var(--text-normal);
+}
+
+/* Shown only when non-zero, so it must not read as loudly as the state itself. */
+.obsearch-status-bar-stale {
+  color: var(--text-muted);
+  font-size: var(--font-smallest);
+}
+
+/* ---- Index progress bar (settings) ----
+   Its own family: `.obsearch-status-*` is the search modal and
+   `.obsearch-status-bar-*` is the status bar. */
+
+.obsearch-index-progress {
+  margin-top: 6px;
+}
+
+.obsearch-index-progress-track {
+  height: 6px;
+  margin: 4px 0;
+  border-radius: var(--radius-s);
+  background-color: var(--background-modifier-border);
+  overflow: hidden;
+}
+
+.obsearch-index-progress-fill {
+  width: var(--obsearch-progress, 0%);
+  height: 100%;
+  border-radius: var(--radius-s);
+  background-color: var(--interactive-accent);
+  /* Polls land about once a second; easing between them stops the bar
+     jumping in visible steps. */
+  transition: width 300ms ease-out;
+}
+
+.obsearch-index-progress-eta {
+  color: var(--text-muted);
+  font-size: var(--font-smallest);
+}
+
+/* ---- Confirm dialog ---- */
+
+.obsearch-confirm-command {
+  user-select: text;
+  word-break: break-all;
+}
+
+.obsearch-confirm-args {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  font-size: var(--font-ui-smaller);
+  user-select: text;
+  word-break: break-all;
+}
+
+/* ---- Related notes pane ---- */
+
+.obsearch-related {
+  padding: 12px;
+  font-size: var(--font-ui-small);
+}
+
+.obsearch-related-message {
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.obsearch-related-path {
+  color: var(--text-faint);
+  font-size: var(--font-smallest);
+  word-break: break-all;
+}
+
+.obsearch-related-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0 12px;
+}
+
+.obsearch-related-tag {
+  padding: 0 6px;
+  border-radius: var(--radius-s);
+  background-color: var(--background-modifier-border);
+  color: var(--text-muted);
+  font-size: var(--font-smallest);
+}
+
+.obsearch-related-section {
+  margin-bottom: 14px;
+}
+
+.obsearch-related-heading {
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: var(--font-smallest);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.obsearch-related-empty {
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+.obsearch-related-item {
+  padding: 1px 0;
+}
+
+.obsearch-related-link {
+  color: var(--text-accent);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.obsearch-related-link:hover {
+  text-decoration: underline;
+}
+
+.obsearch-install-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.obsearch-install-row code {
+  flex: 1;
+  user-select: text;
+  word-break: break-all;
+}

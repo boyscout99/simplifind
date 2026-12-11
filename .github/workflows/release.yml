@@ -1,0 +1,107 @@
+name: Release
+
+# A release is three loose files (main.js, manifest.json, styles.css) plus a
+# zip of them, and Obsidian, BRAT and manual installs all download those files
+# straight from the GitHub release. Building them here, never on a laptop,
+# means every release asset traces back to a tagged commit and this workflow,
+# and the attestation lets a user verify that:
+#   gh attestation verify main.js -R <owner>/simplifind
+#
+# Tags are the bare version (`0.1.0`), unlike obsearch's `v0.1.0`. Obsidian
+# fetches release assets from the tag named exactly as manifest.json's
+# `version`, so a `v` prefix would break installs and updates. `.npmrc` sets
+# `tag-version-prefix=""` so `npm version` creates matching tags.
+
+on:
+  push:
+    tags: ["[0-9]+.[0-9]+.[0-9]+*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The tag, manifest.json and versions.json must agree, or Obsidian looks
+      # for assets under a tag that does not exist, or offers the update to app
+      # versions it was never declared for. The tag is read from the
+      # environment, never spliced into the script.
+      - name: Check the tag matches manifest.json and versions.json
+        run: |
+          version="$(node -p "require('./manifest.json').version")"
+          test "$GITHUB_REF_NAME" = "$version" || {
+            echo "tag $GITHUB_REF_NAME does not match manifest.json version $version" >&2
+            exit 1
+          }
+          node -e "process.exit(require('./versions.json')[process.env.GITHUB_REF_NAME] ? 0 : 1)" || {
+            echo "versions.json has no entry for $GITHUB_REF_NAME" >&2
+            exit 1
+          }
+
+      - name: Lint
+        run: npm run lint
+
+      # OBSEARCH_LIVE stays unset: the live suites need a running server.
+      - name: Run tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Assemble
+        run: |
+          mkdir -p dist/simplifind
+          cp main.js manifest.json styles.css dist/
+          cp main.js manifest.json styles.css dist/simplifind/
+          (cd dist && zip -r "simplifind-$GITHUB_REF_NAME.zip" simplifind && rm -r simplifind)
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      # Creates the GitHub release and uploads its assets.
+      contents: write
+      # Mints the OIDC token the attestation is signed with.
+      id-token: write
+      # Stores the provenance attestation against the repository.
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      # Attestations on private repositories need GitHub Enterprise Cloud, so
+      # on any other plan this step would fail and block the release. Skipped
+      # while the repo is private; it switches on by itself once it is public.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: ${{ !github.event.repository.private }}
+        with:
+          subject-path: dist/*
+
+      # No checkout in this job, so `gh` is told the repository explicitly.
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" \
+            --generate-notes dist/*

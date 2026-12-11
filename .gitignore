@@ -1,0 +1,10 @@
+.idea
+.claude
+.DS_Store
+node_modules/
+main.js
+main.js.map
+/.serena/
+data.json
+plans/
+simplifind-*.zip

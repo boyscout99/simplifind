@@ -1,0 +1,24 @@
+1. Projects/Atlas/Atlas.md — Atlas — Overview (score 1.00, dense+bm25)
+> ## Shape of the target
+> 
+> Postgres 16, three shards keyed on `account_id`, with a routing layer in the
+
+2. Projects/Atlas/Atlas-Migration-Log.md — Atlas — Migration Log (score 0.97, dense+bm25)
+> ## 2024-03-04 — shard 0 read cutover
+> 
+> Flipped the read path for shard 0 at 06:40, which is the quietest ten minutes of
+
+3. Projects/Atlas/Atlas.md — Atlas — Overview (score 0.96, dense+bm25)
+> ## Open questions
+> 
+> - Whether the deployed routing table survives contact with the first emergency
+
+4. Reference/Databases/Sharding.md — Sharding (score 0.53, dense+bm25)
+> # Sharding
+> 
+> Notes on why [[Atlas]] shards in the application rather
+
+5. Projects/Beacon/Beacon.md — Beacon — Overview (score 0.51, dense+bm25)
+> ## Shared with Atlas
+> 
+> Beacon uses the same shard routing library as

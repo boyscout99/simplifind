@@ -1,0 +1,19 @@
+# Config for the simplifind test vault only.
+# Used via XDG_CONFIG_HOME so your own ~/.config/obsearch/config.toml is untouched.
+# No [vault] path on purpose: every command passes --vault tests/retrieval/test-vault.
+
+[vault]
+name = "test-vault"
+ignore_patterns = [".git", ".obsidian", ".trash", ".gitignore"]
+
+[privacy]
+folders = ["Private-Journal"]
+tags = ["private"]
+frontmatter_flag = "private"
+
+[embeddings]
+backend = "ollama"
+model = "qwen3-embedding:4b"
+# Small window on purpose: long notes must split into several passages so
+# per-passage embeddings stay sharp and jump-to-passage has something to aim at.
+ollama_num_ctx = 512

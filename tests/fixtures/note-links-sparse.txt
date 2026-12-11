@@ -1,0 +1,10 @@
+# Reference/Networking/DNS-Notes.md
+Tags: #networking, #reference
+Backlinks (1):
+- Reference/Networking/TCP-Congestion.md
+Outgoing links (1):
+- Reference/Networking/TCP-Congestion.md
+Connected notes (links or shared tags, strongest first) (3):
+- Reference/Networking/TCP-Congestion.md
+- Reference/Databases/Postgres-Indexes.md
+- Reference/Databases/Sharding.md

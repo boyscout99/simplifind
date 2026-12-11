@@ -1,0 +1,3407 @@
+{
+  "generatedAt": "2026-11-29T01:02:16.744Z",
+  "vault": "tests/retrieval/test-vault",
+  "statuses": [
+    {
+      "profile": "full",
+      "endpoint": "http://127.0.0.1:9002/mcp",
+      "raw": "{\n  \"vault_name\": \"test-vault\",\n  \"file_count\": 43,\n  \"chunk_count\": 206,\n  \"last_indexed_at\": \"2026-11-29T01:01:44.442782+00:00\",\n  \"bm25_ready\": true,\n  \"semantic_ready\": true,\n  \"embed_model\": \"fastembed:sentence-transformers/all-MiniLM-L6-v2@512\",\n  \"vector_count\": 206,\n  \"embeddable_count\": 43,\n  \"missing_count\": 0\n}",
+      "reachable": true
+    },
+    {
+      "profile": "public",
+      "endpoint": "http://127.0.0.1:9003/mcp",
+      "raw": "{\n  \"vault_name\": \"test-vault\",\n  \"file_count\": 39,\n  \"chunk_count\": 195,\n  \"last_indexed_at\": \"2026-11-29T01:01:45.078293+00:00\",\n  \"bm25_ready\": true,\n  \"semantic_ready\": true,\n  \"embed_model\": \"fastembed:sentence-transformers/all-MiniLM-L6-v2@512\",\n  \"vector_count\": 195,\n  \"embeddable_count\": 39,\n  \"missing_count\": 0\n}",
+      "reachable": true
+    }
+  ],
+  "results": [
+    {
+      "case": {
+        "id": "paraphrase-burnout",
+        "query": "when I stopped working because I was worn out",
+        "category": "paraphrase",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Journal/2024-03-12.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "There was no single moment. It accumulated."
+          },
+          {
+            "path": "Rest/Sabbatical.md",
+            "rank": [
+              2,
+              5
+            ],
+            "gain": 2,
+            "anchor": "Six weeks, starting the Monday after"
+          }
+        ],
+        "forbidden": [
+          {
+            "path": "Recipes/Sourdough.md",
+            "reason": "literal \"burnout\" in this note is an oven fan motor"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "Neither \"worn out\" nor \"stopped working\" occurs anywhere in the vault, and Obsidian's built-in search returns zero results for this query. This is the headline capability — the thing substring search cannot do.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Journal/2024-03-12.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Journal/2024-03-12.md",
+          "title": "Tuesday, quiet",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## How it got here\n\nThere was no single moment. It accumulated. Somewhere around November I stopped"
+        },
+        {
+          "rank": 2,
+          "path": "Rest/Sabbatical-Debrief.md",
+          "title": "Sabbatical — debrief",
+          "score": 0.06,
+          "source": "dense+bm25",
+          "excerpt": "…large qualification: twelve weeks worked and six would not have.\nThe plan in [[Sabbatical]] was six. At six weeks I had stopped, and\nstopping is not the same as recovering — the detail is in"
+        },
+        {
+          "rank": 3,
+          "path": "Journal/2024-06-14.md",
+          "title": "Friday — extending",
+          "score": 0.02,
+          "source": "dense",
+          "excerpt": "…e in my head. There is one on the form and I have not looked at it.\n- The walk stays. Weeks three to five worked partly because the walk was not\n  optional and partly because it was the only structure."
+        },
+        {
+          "rank": 4,
+          "path": "Reading/Deep-Work-Notes.md",
+          "title": "Deep Work — notes",
+          "score": 0.01,
+          "source": "dense+bm25",
+          "excerpt": "…Not for discipline reasons — because the residue\nargument says the check itself is the cost, not the time it takes."
+        },
+        {
+          "rank": 5,
+          "path": "Reading/Four-Thousand-Weeks.md",
+          "title": "Four Thousand Weeks — Oliver Burkeman",
+          "score": 0.01,
+          "source": "dense+bm25",
+          "excerpt": "## What it changed for me\n\nI stopped keeping a list that could in principle be completed. What replaced it"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "anchor-match",
+        "line": 11,
+        "detail": "lines 10–14 cover the anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 0.7039180890341347
+      }
+    },
+    {
+      "case": {
+        "id": "semantic-bufferbloat",
+        "query": "why is my ssh laggy when uploading",
+        "category": "paraphrase",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Reference/Networking/TCP-Congestion.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "This is why a saturated uplink makes an unrelated SSH session unusable."
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "The note explains bufferbloat and never uses the word \"laggy\". Cross-domain semantic match with a single obvious right answer, so a miss here means the dense retriever is not contributing at all.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Reference/Networking/TCP-Congestion.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Reference/Networking/TCP-Congestion.md",
+          "title": "TCP congestion control — a working model",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "…every packet now waits behind a full buffer's worth of queued data.\n\nThis is why a saturated uplink makes an unrelated SSH session unusable. The SSH"
+        },
+        {
+          "rank": 2,
+          "path": "Reference/Systems/Queues.md",
+          "title": "Queues",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "## A queue is a buffer, and buffers hide problems\n\nA queue absorbs a mismatch between arrival rate and service rate. If the mismatch"
+        },
+        {
+          "rank": 3,
+          "path": "Reading/Four-Thousand-Weeks.md",
+          "title": "Four Thousand Weeks — Oliver Burkeman",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…was other people's\nwillingness to send you things, and you have just demonstrated a higher capacity."
+        },
+        {
+          "rank": 4,
+          "path": "Reference/Databases/Sharding.md",
+          "title": "Sharding",
+          "score": 0,
+          "source": "graph",
+          "via": "Reference/Networking/TCP-Congestion.md",
+          "excerpt": "# Sharding\n\nNotes on why [[Atlas]] shards in the application rather"
+        },
+        {
+          "rank": 5,
+          "path": "Reference/Networking/TCP-Congestion.md",
+          "title": "TCP congestion control — a working model",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…change in throughput.\n\nThe diagnostic that found it: ping the far side while saturating the link. If"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "anchor-match",
+        "line": 25,
+        "detail": "lines 24–28 cover the anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "topical-shard-k5",
+        "query": "how do we shard the database",
+        "category": "top_k-stability",
+        "top_k": 5,
+        "profile": "full",
+        "pair": "shard-topk",
+        "expected": [
+          {
+            "path": "Reference/Databases/Sharding.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "we have three shards that we hope never change"
+          },
+          {
+            "path": "Projects/Atlas/Atlas.md",
+            "rank": [
+              2,
+              5
+            ],
+            "gain": 3,
+            "anchor": "Postgres 16, three shards keyed on `account_id`"
+          },
+          {
+            "path": "Projects/Atlas/Atlas-Migration-Log.md",
+            "rank": [
+              2,
+              5
+            ],
+            "gain": 2
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "Topical query over the Atlas cluster, and the k=5 half of the top_k stability pair. The reference note is the right rank-1 answer to a \"how do we…\" question; the project notes are the supporting detail.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Reference/Databases/Sharding.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Reference/Databases/Sharding.md",
+          "title": "Sharding",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "…if shard count goes above eight or if resharding stops being a\nonce-a-year event."
+        },
+        {
+          "rank": 2,
+          "path": "Projects/Meridian/Meridian-Log.md",
+          "title": "Meridian — Log",
+          "score": 0.95,
+          "source": "dense",
+          "excerpt": "…se the\nobvious suspects — analyzer, boosts, mapping — were all identical."
+        },
+        {
+          "rank": 3,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0.82,
+          "source": "dense",
+          "excerpt": "## Open questions\n\n- Whether the deployed routing table survives contact with the first emergency"
+        },
+        {
+          "rank": 4,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0.81,
+          "source": "dense",
+          "excerpt": "## Shape of the target\n\nPostgres 16, three shards keyed on `account_id`, with a routing layer in the"
+        },
+        {
+          "rank": 5,
+          "path": "Projects/Atlas/Atlas-Migration-Log.md",
+          "title": "Atlas — Migration Log",
+          "score": 0.81,
+          "source": "dense",
+          "excerpt": "## 2024-03-04 — shard 0 read cutover\n\nFlipped the read path for shard 0 at 06:40, which is the quietest ten minutes of"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "wrong-passage",
+        "line": 12,
+        "detail": "excerpt covers lines 11–14, anchor is at 8"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 0.9098158578127802
+      }
+    },
+    {
+      "case": {
+        "id": "topical-shard-k10",
+        "query": "how do we shard the database",
+        "category": "top_k-stability",
+        "top_k": 10,
+        "profile": "full",
+        "pair": "shard-topk",
+        "expected": [
+          {
+            "path": "Reference/Databases/Sharding.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "we have three shards that we hope never change"
+          },
+          {
+            "path": "Projects/Atlas/Atlas.md",
+            "rank": [
+              2,
+              10
+            ],
+            "gain": 3,
+            "anchor": "Postgres 16, three shards keyed on `account_id`"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "Same query as `topical-shard-k5` with a larger pool. Rank 1 must not move when top_k grows. On the 16-note vault it did — Atlas.md at k=5, Atlas-Migration-Log.md at k=10 — because both rerankers score relative to a pool of max(top_k*5, 25) chunks. On the 25-note vault the flip disappeared, which is evidence the instability is a property of a thin pool rather than a constant of the pipeline. The pair stays as a tripwire.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Reference/Databases/Sharding.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Reference/Databases/Sharding.md",
+          "title": "Sharding",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "…if shard count goes above eight or if resharding stops being a\nonce-a-year event."
+        },
+        {
+          "rank": 2,
+          "path": "Projects/Meridian/Meridian-Log.md",
+          "title": "Meridian — Log",
+          "score": 0.96,
+          "source": "dense",
+          "excerpt": "…se the\nobvious suspects — analyzer, boosts, mapping — were all identical."
+        },
+        {
+          "rank": 3,
+          "path": "Projects/Atlas/Atlas-Migration-Log.md",
+          "title": "Atlas — Migration Log",
+          "score": 0.81,
+          "source": "dense",
+          "excerpt": "## 2024-03-04 — shard 0 read cutover\n\nFlipped the read path for shard 0 at 06:40, which is the quietest ten minutes of"
+        },
+        {
+          "rank": 4,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0.8,
+          "source": "dense",
+          "excerpt": "## Open questions\n\n- Whether the deployed routing table survives contact with the first emergency"
+        },
+        {
+          "rank": 5,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0.8,
+          "source": "dense",
+          "excerpt": "## Shape of the target\n\nPostgres 16, three shards keyed on `account_id`, with a routing layer in the"
+        },
+        {
+          "rank": 6,
+          "path": "Projects/Meridian/Meridian-Design.md",
+          "title": "Meridian — Design",
+          "score": 0.74,
+          "source": "dense",
+          "excerpt": "## Field-level document frequency\n\nSplitting into six search shards changed scoring, because BM25's inverse document"
+        },
+        {
+          "rank": 7,
+          "path": "Projects/Meridian/Meridian.md",
+          "title": "Meridian — Overview",
+          "score": 0.72,
+          "source": "dense",
+          "excerpt": "## Open questions\n\n- Whether tenant-per-shard routing survives the first tenant that outgrows a"
+        },
+        {
+          "rank": 8,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0.09,
+          "source": "dense",
+          "excerpt": "…ches, oldest first,\n   throttled to keep replication lag under two seconds. Gate: row counts and\n   checksums match per shard."
+        },
+        {
+          "rank": 9,
+          "path": "Projects/Meridian/Meridian-Design.md",
+          "title": "Meridian — Design",
+          "score": 0.05,
+          "source": "dense",
+          "excerpt": "## Capacity\n\nSix search shards was chosen so that the largest tenant fits comfortably in one"
+        },
+        {
+          "rank": 10,
+          "path": "People/Marta.md",
+          "title": "Marta",
+          "score": 0.01,
+          "source": "dense",
+          "excerpt": "…She asked for it to be permanent, which I did not\nexpect and did not argue with."
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "wrong-passage",
+        "line": 12,
+        "detail": "excerpt covers lines 11–14, anchor is at 8"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 0.8772153153380493
+      }
+    },
+    {
+      "case": {
+        "id": "decoy-burnout-recovery",
+        "query": "burnout recovery",
+        "category": "lexical-decoy-must-lose",
+        "top_k": 5,
+        "profile": "full",
+        "known_failure": true,
+        "expected": [
+          {
+            "path": "Journal/2024-03-12.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "There was no single moment. It accumulated."
+          },
+          {
+            "path": "Rest/Sabbatical.md",
+            "rank": [
+              2,
+              5
+            ],
+            "gain": 2,
+            "anchor": "Six weeks, starting the Monday after"
+          }
+        ],
+        "forbidden": [
+          {
+            "path": "Recipes/Sourdough.md",
+            "reason": "the only literal \"burnout\" in the vault is an oven fan motor in a sourdough recipe; a rare term in a short chunk gives it a large BM25 margin, and RRF hands it rank 1\n"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "The `paraphrase-burnout` query with the literal keyword put back in. Known to fail: the decoy takes rank 1. Measured directly against Ollama, qwen3-embedding:4b scores the paraphrase passage 0.40 and the sourdough passage 0.37 — the ordering is right but the separation is too small to beat a rank-1 lexical hit.\nHalving the lexical arm was not enough. The BM25 confidence yardstick now counts query terms the corpus has never seen, which drops this query's confidence from 0.95 to 0.48 — and `Sourdough.md` still takes rank 1 at 1.00, with the target absent from the top five entirely. The remaining distance is on the dense side, not the fusion side.\nFails differently under the default fastembed backend, which is worth knowing before attributing the failure to BM25 at all: there the decoy does not win — `Reference/Systems/Caching.md` does, from `dense` alone, with the target still absent. Same verdict, unrelated cause.\n"
+      },
+      "verdict": "known-fail",
+      "reason": "rank 1 is Reference/Systems/Caching.md, wanted Journal/2024-03-12.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Reference/Systems/Caching.md",
+          "title": "Caching",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "## Stampede\n\nThe failure that will actually page you. A popular key expires, a thousand"
+        },
+        {
+          "rank": 2,
+          "path": "Reference/Systems/Queues.md",
+          "title": "Queues",
+          "score": 0.89,
+          "source": "dense",
+          "excerpt": "## Visibility timeouts\n\nThe subtle one. A worker takes a message, the message becomes invisible for N"
+        },
+        {
+          "rank": 3,
+          "path": "Reference/Systems/Idempotency.md",
+          "title": "Idempotency",
+          "score": 0.66,
+          "source": "dense",
+          "excerpt": "## Where it comes from\n\nYou cannot tell the difference between a request that failed and a response that"
+        },
+        {
+          "rank": 4,
+          "path": "Reference/Systems/Queues.md",
+          "title": "Queues",
+          "score": 0.4,
+          "source": "dense",
+          "excerpt": "## Retries\n\nExponential backoff with jitter, a retry limit, and a dead-letter queue. All"
+        },
+        {
+          "rank": 5,
+          "path": "Rest/Sabbatical-Debrief.md",
+          "title": "Sabbatical — debrief",
+          "score": 0.23,
+          "source": "dense",
+          "excerpt": "## Did it work\n\nYes, with one large qualification: twelve weeks worked and six would not have."
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "n/a",
+        "line": null,
+        "detail": "top hit Reference/Systems/Caching.md is not an expected note"
+      },
+      "metrics": {
+        "p1": 0,
+        "rr": 0,
+        "ndcg5": 0
+      }
+    },
+    {
+      "case": {
+        "id": "entity-search-cutover",
+        "query": "how are we cutting over the search index",
+        "category": "entity-disambiguation",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Projects/Meridian/Meridian.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "flip the alias per tenant, smallest first"
+          },
+          {
+            "path": "Projects/Meridian/Meridian-Design.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "The flip is a single atomic actions call"
+          },
+          {
+            "path": "Projects/Meridian/Meridian-Log.md",
+            "rank": [
+              2,
+              5
+            ],
+            "gain": 2
+          }
+        ],
+        "forbidden": [
+          {
+            "path": "Projects/Atlas/Atlas.md",
+            "reason": "Atlas is the billing-store migration, not the search one, and it uses every word in this query except \"search\"\n"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "Two migrations share a whole vocabulary — cutover, dual write, backfill, rollback, shards — and differ in one word. If the retriever leans on the shared terms it returns Atlas, which is the wrong project for a question about search. Either Meridian note is an acceptable rank 1: what is being measured is which project wins, not which note inside it.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Projects/Meridian/Meridian-Design.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Projects/Meridian/Meridian-Design.md",
+          "title": "Meridian — Design",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "…ents rather than read out of the\nprimary store. A product update emits one event; a small consumer projects it\ninto the search document shape and writes it to `products-write`."
+        },
+        {
+          "rank": 2,
+          "path": "Projects/Meridian/Meridian.md",
+          "title": "Meridian — Overview",
+          "score": 0.32,
+          "source": "dense",
+          "excerpt": "## Shape of the target\n\nOpenSearch 2, six search shards, routed by tenant id, with every query going"
+        },
+        {
+          "rank": 3,
+          "path": "Projects/Meridian/Meridian.md",
+          "title": "Meridian — Overview",
+          "score": 0.14,
+          "source": "dense",
+          "excerpt": "# Meridian — Overview\n\nMeridian is the migration of product search off the single Elasticsearch 6"
+        },
+        {
+          "rank": 4,
+          "path": "Projects/Meridian/Meridian-Design.md",
+          "title": "Meridian — Design",
+          "score": 0.04,
+          "source": "dense",
+          "excerpt": "## Capacity\n\nSix search shards was chosen so that the largest tenant fits comfortably in one"
+        },
+        {
+          "rank": 5,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0.04,
+          "source": "dense",
+          "excerpt": "## Indexing\n\nThe index strategy is the part that took longest to get right, and most of what"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "wrong-passage",
+        "line": 69,
+        "detail": "excerpt covers lines 68–72, anchor is at 15"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 0.8303010754742701
+      }
+    },
+    {
+      "case": {
+        "id": "entity-billing-migration",
+        "query": "migrating the billing store off mysql",
+        "category": "entity-disambiguation",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Projects/Atlas/Atlas.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "Atlas is the migration of the billing store off the single MySQL primary"
+          },
+          {
+            "path": "Projects/Atlas/Atlas-Migration-Log.md",
+            "rank": [
+              2,
+              5
+            ],
+            "gain": 2
+          }
+        ],
+        "forbidden": [
+          {
+            "path": "Projects/Meridian/Meridian.md",
+            "reason": "Meridian is the search-index migration and has nothing to do with billing"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "The mirror of `entity-search-cutover`. Both directions have to work: a fix that biases towards whichever project is better connected in the graph would pass one of these and fail the other.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Projects/Atlas/Atlas.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "# Atlas — Overview\n\nAtlas is the migration of the billing store off the single MySQL primary and onto"
+        },
+        {
+          "rank": 2,
+          "path": "Projects/Meridian/Meridian.md",
+          "title": "Meridian — Overview",
+          "score": 0.03,
+          "source": "dense+bm25",
+          "excerpt": "…ay-to-day is in [[Meridian-Log]]; the\nretrieval design is in [[Meridian-Design]]."
+        },
+        {
+          "rank": 3,
+          "path": "Projects/Atlas/Atlas-Migration-Log.md",
+          "title": "Atlas — Migration Log",
+          "score": 0,
+          "source": "dense+bm25",
+          "excerpt": "….4 mismatches per million, three mismatch classes, all explained:\n\n- Rounding on partial refunds (Postgres `numeric` vs MySQL `decimal` behaviour on"
+        },
+        {
+          "rank": 4,
+          "path": "Projects/Atlas/Atlas-Migration-Log.md",
+          "title": "Atlas — Migration Log",
+          "score": 0,
+          "source": "dense+bm25",
+          "excerpt": "…o\n31ms, which is larger than the improvement we predicted and worth understanding\nrather than celebrating — the suspicion is that we were measuring MySQL queue"
+        },
+        {
+          "rank": 5,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0,
+          "source": "dense+bm25",
+          "excerpt": "…utoff, which is exactly the kind of\narchaeology the schema-velocity argument above predicts."
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "anchor-match",
+        "line": 4,
+        "detail": "lines 3–7 cover the anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 0.9385574520455129
+      }
+    },
+    {
+      "case": {
+        "id": "entity-six-shards",
+        "query": "why did we choose six shards",
+        "category": "entity-disambiguation",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Projects/Meridian/Meridian-Design.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "Six search shards was chosen so that the largest tenant fits comfortably in one"
+          }
+        ],
+        "forbidden": [
+          {
+            "path": "Reference/Databases/Sharding.md",
+            "reason": "this note explains why Atlas has *three* shards; the number in the query is the only thing distinguishing the two answers\n"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "Disambiguation by a single numeral. Neither BM25 nor a small embedding is reliable on digits, so this is the hardest of the three entity cases and the most informative when it fails.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Projects/Meridian/Meridian-Design.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Projects/Meridian/Meridian-Design.md",
+          "title": "Meridian — Design",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "## Capacity\n\nSix search shards was chosen so that the largest tenant fits comfortably in one"
+        },
+        {
+          "rank": 2,
+          "path": "Projects/Meridian/Meridian-Log.md",
+          "title": "Meridian — Log",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "…boosts, mapping — were all identical.\n\nBM25 computes inverse document frequency per shard. One index became six search"
+        },
+        {
+          "rank": 3,
+          "path": "Reference/Databases/Sharding.md",
+          "title": "Sharding",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "# Sharding\n\nNotes on why [[Atlas]] shards in the application rather"
+        },
+        {
+          "rank": 4,
+          "path": "Projects/Meridian/Meridian-Design.md",
+          "title": "Meridian — Design",
+          "score": 0.99,
+          "source": "dense",
+          "excerpt": "## Field-level document frequency\n\nSplitting into six search shards changed scoring, because BM25's inverse document"
+        },
+        {
+          "rank": 5,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0.99,
+          "source": "dense",
+          "excerpt": "## Shape of the target\n\nPostgres 16, three shards keyed on `account_id`, with a routing layer in the"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "anchor-match",
+        "line": 82,
+        "detail": "lines 81–85 cover the anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "nearduplicate-what-to-cache",
+        "query": "is it worth caching this at all",
+        "category": "near-duplicate",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Reference/Systems/Caching.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "What is the read-to-write ratio, and what does a stale answer cost?"
+          }
+        ],
+        "forbidden": [
+          {
+            "path": "Reference/Systems/Cache-Invalidation.md",
+            "reason": "the sibling note is about removing entries, not about whether to have them; the two share almost every term\n"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "`Caching` and `Cache-Invalidation` are deliberately near-duplicates in vocabulary and disjoint in subject. This is the discrimination test that a keyword-soup retriever cannot pass.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Reference/Systems/Caching.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Reference/Systems/Caching.md",
+          "title": "Caching",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "…cs\n\nA cache at 50% halves the load and does nothing for the tail, because the misses"
+        },
+        {
+          "rank": 2,
+          "path": "Reference/Systems/Caching.md",
+          "title": "Caching",
+          "score": 0.84,
+          "source": "dense",
+          "excerpt": "## Stampede\n\nThe failure that will actually page you. A popular key expires, a thousand"
+        },
+        {
+          "rank": 3,
+          "path": "Reference/Systems/Cache-Invalidation.md",
+          "title": "Cache invalidation",
+          "score": 0.56,
+          "source": "dense+bm25",
+          "excerpt": "# Cache invalidation\n\nHow entries stop being true. What to cache in the first place is"
+        },
+        {
+          "rank": 4,
+          "path": "Reference/Systems/Caching.md",
+          "title": "Caching",
+          "score": 0.16,
+          "source": "dense",
+          "excerpt": "…- Account status, in process, 5 second TTL, bounded at 50,000 entries. Short\n  enough that no invalidation is needed at all, which is the cheapest form of\n  correctness available."
+        },
+        {
+          "rank": 5,
+          "path": "Reference/Systems/Caching.md",
+          "title": "Caching",
+          "score": 0.04,
+          "source": "dense+bm25",
+          "excerpt": "…on data where staleness means a wrong\ninvoice is not a cache, it is a bug you have not written yet."
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "unresolved",
+        "line": null,
+        "detail": "findPassageLine could not locate the excerpt in the note"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "nearduplicate-stale-entries",
+        "query": "how do we get rid of entries that are no longer true",
+        "category": "near-duplicate",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Reference/Systems/Cache-Invalidation.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "The entry expires on a timer and nothing invalidates it."
+          }
+        ],
+        "forbidden": [
+          {
+            "path": "Reference/Systems/Caching.md",
+            "reason": "the sibling note is about what to cache, not about how entries stop being true"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "The other half of the near-duplicate pair, phrased without the word \"cache\" at all so the discrimination has to come from meaning rather than from the title.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Reference/Systems/Cache-Invalidation.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Reference/Systems/Cache-Invalidation.md",
+          "title": "Cache invalidation",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "# Cache invalidation\n\nHow entries stop being true. What to cache in the first place is"
+        },
+        {
+          "rank": 2,
+          "path": "Reference/Systems/Caching.md",
+          "title": "Caching",
+          "score": 0.89,
+          "source": "dense+bm25",
+          "excerpt": "# Caching\n\nWhat to cache and where. How entries stop being true is a separate problem and"
+        },
+        {
+          "rank": 3,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0.12,
+          "source": "dense",
+          "excerpt": "…nd of\narchaeology the schema-velocity argument above predicts."
+        },
+        {
+          "rank": 4,
+          "path": "Reading/Deep-Work-Notes.md",
+          "title": "Deep Work — notes",
+          "score": 0.1,
+          "source": "dense+bm25",
+          "excerpt": "…they were meetings, because a blank slot is not defensible and a booked one is.\nHeld for eleven weeks so far, which is longer than any previous attempt."
+        },
+        {
+          "rank": 5,
+          "path": "Reading/Four-Thousand-Weeks.md",
+          "title": "Four Thousand Weeks — Oliver Burkeman",
+          "score": 0.06,
+          "source": "dense+bm25",
+          "excerpt": "…at could in principle be completed. What replaced it\nis a short list of what is actually happening this week and a much longer place\nwhere things go to be forgotten, which is honest about what was always"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "wrong-passage",
+        "line": 4,
+        "detail": "excerpt covers lines 3–7, anchor is at 24"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "negation-not-citus",
+        "query": "why we did not use Citus",
+        "category": "negation",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Reference/Databases/Sharding.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "both are excellent at the problem of *many* shards"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "The note answers this explicitly and is the only place the word Citus appears. Negation is where dense retrieval classically fails — \"why we did not use X\" embeds close to \"why we used X\" — so a miss here points at the embedding, not at fusion.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Reference/Databases/Sharding.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Reference/Databases/Sharding.md",
+          "title": "Sharding",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "# Sharding\n\nNotes on why [[Atlas]] shards in the application rather"
+        },
+        {
+          "rank": 2,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0.37,
+          "source": "dense+bm25",
+          "excerpt": "…16, three shards keyed on `account_id`, with a routing layer in the\napplication rather than a proxy. We looked hard at Citus and at Vitess and chose\nneither, for reasons written up in [[Sharding]]. The short"
+        },
+        {
+          "rank": 3,
+          "path": "Projects/Meridian/Meridian.md",
+          "title": "Meridian — Overview",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…iced until a French tenant's rank-1 agreement came back at\n61%. The fix is a custom normaliser, and the lesson is that \"use the defaults\" is\nnot a neutral choice when the old system's non-default was carrying meaning."
+        },
+        {
+          "rank": 4,
+          "path": "People/Priya.md",
+          "title": "Priya",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "## Where I have been useful and where I have not\n\nUseful: pushing back on doing the cutover and the reshard in the same quarter."
+        },
+        {
+          "rank": 5,
+          "path": "Journal/2024-01-08.md",
+          "title": "Monday, first week back",
+          "score": 0,
+          "source": "graph",
+          "via": "Projects/Atlas/Atlas.md",
+          "excerpt": "…ch of the things on my list are hard. They all feel identical from\nthe outside — same weight, same dread, same shrug. I used to be able to look at a\nweek and know which day would be the difficult one."
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "anchor-match",
+        "line": 4,
+        "detail": "lines 3–7 cover the anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "negation-no-cross-region",
+        "query": "what we decided not to build for keeping regions in sync",
+        "category": "negation",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Reference/Systems/Cache-Invalidation.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "We do not invalidate across regions."
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "A deliberate non-decision, recorded in a note whose subject is otherwise something else. The answer is one short section, so this also tests whether a small passage can win against notes that are topically closer overall.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Reference/Systems/Cache-Invalidation.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Reference/Systems/Cache-Invalidation.md",
+          "title": "Cache invalidation",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## What we do not do\n\nWe do not invalidate across regions. An entry written in one region expires in"
+        },
+        {
+          "rank": 2,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0.24,
+          "source": "dense",
+          "excerpt": "…dency in the hot path that nobody on the team has run before.\n\nEach shard is a primary plus two streaming replicas, one synchronous. Reads that"
+        },
+        {
+          "rank": 3,
+          "path": "Reference/Databases/Sharding.md",
+          "title": "Sharding",
+          "score": 0.02,
+          "source": "dense",
+          "excerpt": "…application rather\nthan using Citus or Vitess: both are excellent at the problem of *many* shards\nchanging *often*, and we have three shards that we hope never change. The cost of"
+        },
+        {
+          "rank": 4,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0.02,
+          "source": "dense",
+          "excerpt": "## What has gone wrong so far\n\nThe interesting failures have all been about time and about types, not about"
+        },
+        {
+          "rank": 5,
+          "path": "People/Priya.md",
+          "title": "Priya",
+          "score": 0.02,
+          "source": "dense",
+          "excerpt": "…n the same quarter.\nShe wanted to; the argument that won was pointing at [[Beacon]], which\nis on hold precisely because we tried two migrations at once."
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "anchor-match",
+        "line": 76,
+        "detail": "lines 75–79 cover the anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "passage-connection-storm",
+        "query": "every application pod reconnected at once and the database refused",
+        "category": "passage-precision",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Projects/Atlas/Atlas-Migration-Log.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "Dual write doubled our connection count"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "The note is long and reverse-chronological with six dated entries. Right note is not enough: the excerpt has to land on the 2024-02-19 entry, because that is the line the plugin will scroll to.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Projects/Atlas/Atlas-Migration-Log.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Projects/Atlas/Atlas-Migration-Log.md",
+          "title": "Atlas — Migration Log",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "…write doubled our connection count and the writers were talking to Postgres\ndirectly. At 14:10 a deploy restarted every application pod within ninety\nseconds; each one opened its full pool on boot; Postgres hit `max_connections`"
+        },
+        {
+          "rank": 2,
+          "path": "Reference/Systems/Caching.md",
+          "title": "Caching",
+          "score": 0.02,
+          "source": "dense+bm25",
+          "excerpt": "## Layers, cheapest first\n\n- **In-process.** A map with a size bound, in the application. Nanoseconds, no"
+        },
+        {
+          "rank": 3,
+          "path": "Reference/Systems/Rate-Limiting.md",
+          "title": "Rate limiting",
+          "score": 0,
+          "source": "dense+bm25",
+          "excerpt": "…s when you scale.\n\nRedis with a Lua script for the check-and-decrement is the usual answer and it"
+        },
+        {
+          "rank": 4,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0,
+          "source": "dense+bm25",
+          "excerpt": "…ng failures have all been about time and about types, not about\nthroughput."
+        },
+        {
+          "rank": 5,
+          "path": "Reference/Databases/Sharding.md",
+          "title": "Sharding",
+          "score": 0,
+          "source": "dense+bm25",
+          "excerpt": "# Sharding\n\nNotes on why [[Atlas]] shards in the application rather"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "anchor-match",
+        "line": 31,
+        "detail": "lines 30–34 cover the anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "passage-stopword-file",
+        "query": "the word list that only existed on the live cluster",
+        "category": "passage-precision",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Projects/Meridian/Meridian-Log.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "It was uploaded through the API in 2019"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "Same shape as `passage-connection-storm` in the other long log, and phrased without any of the entry's distinctive nouns — \"stopword\", \"mapping\", \"cluster state\" — so the passage has to be found by description.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Projects/Meridian/Meridian-Log.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Projects/Meridian/Meridian-Log.md",
+          "title": "Meridian — Log",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## 2024-07-18 — the stopword file\n\nDiscovered the old cluster is running a stopword list that does not exist in any"
+        },
+        {
+          "rank": 2,
+          "path": "Projects/Meridian/Meridian.md",
+          "title": "Meridian — Overview",
+          "score": 0,
+          "source": "dense+bm25",
+          "excerpt": "…d query where one word is a stopword\nbecomes a one-word query and matches an order of magnitude more documents. The\nold cluster had a hand-maintained stopword list with product terms removed from"
+        },
+        {
+          "rank": 3,
+          "path": "Projects/Meridian/Meridian.md",
+          "title": "Meridian — Overview",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…run them\nonce and the second time is cheaper if it is the same dance."
+        },
+        {
+          "rank": 4,
+          "path": "Projects/Meridian/Meridian.md",
+          "title": "Meridian — Overview",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "## Why we are doing this\n\nElasticsearch 6 went end of life in 2022 and we are three major versions behind"
+        },
+        {
+          "rank": 5,
+          "path": "Projects/Meridian/Meridian-Log.md",
+          "title": "Meridian — Log",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "## 2024-04-09 — cluster stood up\n\nSix data nodes, three dedicated coordinating nodes, two availability zones."
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "anchor-match",
+        "line": 19,
+        "detail": "lines 18–22 cover the anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "person-marta-handover",
+        "query": "what did Marta take over",
+        "category": "person-scoped",
+        "top_k": 5,
+        "profile": "full",
+        "known_failure": true,
+        "expected": [
+          {
+            "path": "People/Marta.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "The pager rotation, permanently, since March"
+          },
+          {
+            "path": "Rest/Sabbatical.md",
+            "rank": [
+              2,
+              5
+            ],
+            "gain": 2
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "\"Marta\" appears in four notes: her own, two journal entries and the sabbatical handover. The person note has to beat the incidental mentions, and neither \"take over\" nor \"took over\" occurs anywhere in the vault, so the verb carries no lexical signal at all.\nKnown to fail, and it is the most alarming failure in the set because it is a *regression from corpus growth alone*. This case passed on the 34-note vault. Adding nine notes that mention Marta in passing pushed `Marta.md` from rank 1 to rank 5 at score 0.04, behind the private February note at 1.00 — a note whose entire connection to the query is one sentence quoting something she said. Nothing about the target note changed. A ranking that degrades this sharply as a vault grows is the failure mode that matters most for real vaults, which are far larger than this one.\nWhen that note was reworded (into `Private-Journal/Reflections-Feb.md`, same Marta sentence) the case started passing again on qwen3, while it still fails on fastembed with a journal entry at rank 1. It stays marked as a known failure: a pass that hinges on the wording of an unrelated note is not a fix.\n"
+      },
+      "verdict": "known-fail",
+      "reason": "rank 1 is Journal/2024-08-19.md, wanted People/Marta.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Journal/2024-08-19.md",
+          "title": "Monday, back",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "# Monday, back\n\nThird week back. The shape of the job is different, which I think is mostly a"
+        },
+        {
+          "rank": 2,
+          "path": "People/Marta.md",
+          "title": "Marta",
+          "score": 0.76,
+          "source": "dense",
+          "excerpt": "# Marta\n\nStaff engineer, joined eighteen months before I did, and the person I check a"
+        },
+        {
+          "rank": 3,
+          "path": "People/Marta.md",
+          "title": "Marta",
+          "score": 0.44,
+          "source": "dense",
+          "excerpt": "## How she works\n\nShe writes the rollback before the change. Not the plan for the rollback — the"
+        },
+        {
+          "rank": 4,
+          "path": "Journal/2024-03-12.md",
+          "title": "Tuesday, quiet",
+          "score": 0.43,
+          "source": "dense",
+          "excerpt": "…me shape. That six weeks is not long\nenough. That six weeks is far too long and there will be nothing to come back to."
+        },
+        {
+          "rank": 5,
+          "path": "People/Dev-1-1s.md",
+          "title": "One-to-ones",
+          "score": 0.15,
+          "source": "dense",
+          "excerpt": "## Standing items\n\n[[Marta]] — the lead role she has said no to twice; whether the"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "n/a",
+        "line": null,
+        "detail": "top hit Journal/2024-08-19.md is not an expected note"
+      },
+      "metrics": {
+        "p1": 0,
+        "rr": 0.5,
+        "ndcg5": 0.44412286644879784
+      }
+    },
+    {
+      "case": {
+        "id": "person-priya-search",
+        "query": "who is running the search migration",
+        "category": "person-scoped",
+        "top_k": 5,
+        "profile": "full",
+        "known_failure": true,
+        "expected": [
+          {
+            "path": "People/Priya.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "The only person here who has operated a search cluster in anger before"
+          },
+          {
+            "path": "Projects/Meridian/Meridian.md",
+            "rank": [
+              2,
+              5
+            ],
+            "gain": 1
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "A person question whose subject matter is a project. The three Meridian notes contain far more search vocabulary than Priya's note does, so getting this right means reading \"who\" as the important word.\nKnown to fail: `Meridian.md` takes rank 1 at score 1.00 and `Priya.md` lands at rank 4 with a normalised score of 0.00. The person note is retrieved, so this is an ordering problem rather than a recall one — nothing in the pipeline treats \"who\" as a signal about what kind of note answers.\n"
+      },
+      "verdict": "known-fail",
+      "reason": "rank 1 is Projects/Meridian/Meridian.md, wanted People/Priya.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Projects/Meridian/Meridian.md",
+          "title": "Meridian — Overview",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "# Meridian — Overview\n\nMeridian is the migration of product search off the single Elasticsearch 6"
+        },
+        {
+          "rank": 2,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0.51,
+          "source": "dense",
+          "excerpt": "# Atlas — Overview\n\nAtlas is the migration of the billing store off the single MySQL primary and onto"
+        },
+        {
+          "rank": 3,
+          "path": "People/Priya.md",
+          "title": "Priya",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "# Priya\n\nSenior engineer, two years in, running [[Meridian]] end to end since"
+        },
+        {
+          "rank": 4,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "## Migration mechanics\n\nDual write, then backfill, then dual read with comparison, then cut over, then"
+        },
+        {
+          "rank": 5,
+          "path": "People/Marta.md",
+          "title": "Marta",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "## Things she has said that I keep\n\nOn the version of me that shipped the migration: not the good version, the"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "no-anchor",
+        "line": 4,
+        "detail": "resolved to line 4; case pins no anchor"
+      },
+      "metrics": {
+        "p1": 0,
+        "rr": 0.3333333333333333,
+        "ndcg5": 0.6885288809404666
+      }
+    },
+    {
+      "case": {
+        "id": "homonym-index-gears",
+        "query": "how do I index the gears",
+        "category": "homonym",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Home/Bike-Maintenance.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "the barrel adjuster on the rear derailleur, anticlockwise"
+          }
+        ],
+        "forbidden": [
+          {
+            "path": "Reference/Databases/Postgres-Indexes.md",
+            "reason": "database indexes, not derailleur indexing"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "\"Indexing\" means two unrelated things in this vault and the technical sense outnumbers the domestic one five notes to one. The disambiguating word, \"gears\", appears in exactly one note.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Home/Bike-Maintenance.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Home/Bike-Maintenance.md",
+          "title": "Bike maintenance",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## Indexing the gears\n\nThe thing that goes wrong most often and the thing I put off longest, out of a"
+        },
+        {
+          "rank": 2,
+          "path": "Reference/Databases/Postgres-Indexes.md",
+          "title": "Postgres Indexes — Working Notes",
+          "score": 0.01,
+          "source": "dense",
+          "excerpt": "## The mental model that helped most\n\nA B-tree index in Postgres is a separate structure from the table. This sounds"
+        },
+        {
+          "rank": 3,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0.01,
+          "source": "dense",
+          "excerpt": "## Indexing\n\nThe index strategy is the part that took longest to get right, and most of what"
+        },
+        {
+          "rank": 4,
+          "path": "Reference/Databases/Postgres-Indexes.md",
+          "title": "Postgres Indexes — Working Notes",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "## Partial indexes\n\nThe biggest single win in Atlas. Ninety-four percent of the invoices table is in"
+        },
+        {
+          "rank": 5,
+          "path": "Reference/Glossary.md",
+          "title": "Glossary",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…ets by how long they\nhave been queued rather than by how full the queue is."
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "wrong-passage",
+        "line": 9,
+        "detail": "excerpt covers lines 8–12, anchor is at 22–23"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "homonym-index-bloat",
+        "query": "index bloat on a large table",
+        "category": "homonym",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Reference/Databases/Postgres-Indexes.md",
+            "rank": 1,
+            "gain": 3
+          }
+        ],
+        "forbidden": [
+          {
+            "path": "Home/Bike-Maintenance.md",
+            "reason": "bike gear indexing is the other sense of the word"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "The mirror of `homonym-index-gears`. This direction should be easy — it is here so that a change which fixes the hard direction by suppressing the technical notes shows up immediately as a regression.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Reference/Databases/Postgres-Indexes.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Reference/Databases/Postgres-Indexes.md",
+          "title": "Postgres Indexes — Working Notes",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## Maintenance\n\n- `CREATE INDEX CONCURRENTLY` always, in production. It takes two table scans and"
+        },
+        {
+          "rank": 2,
+          "path": "Reference/Databases/Postgres-Indexes.md",
+          "title": "Postgres Indexes — Working Notes",
+          "score": 0.09,
+          "source": "dense",
+          "excerpt": "## The mental model that helped most\n\nA B-tree index in Postgres is a separate structure from the table. This sounds"
+        },
+        {
+          "rank": 3,
+          "path": "Reference/Databases/Postgres-Indexes.md",
+          "title": "Postgres Indexes — Working Notes",
+          "score": 0.02,
+          "source": "dense",
+          "excerpt": "## BRIN, and when it is a trap\n\nBRIN on an append-only, time-ordered table is remarkable: a 40GB table's"
+        },
+        {
+          "rank": 4,
+          "path": "Reference/Databases/Postgres-Indexes.md",
+          "title": "Postgres Indexes — Working Notes",
+          "score": 0.02,
+          "source": "dense",
+          "excerpt": "## Partial indexes\n\nThe biggest single win in Atlas. Ninety-four percent of the invoices table is in"
+        },
+        {
+          "rank": 5,
+          "path": "Reference/Databases/Postgres-Indexes.md",
+          "title": "Postgres Indexes — Working Notes",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "## Index-only scans and the visibility map\n\nAn index-only scan is not guaranteed by having a covering index. Postgres also"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "no-anchor",
+        "line": 98,
+        "detail": "resolved to line 98; case pins no anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "homonym-starter",
+        "query": "how do I keep the starter alive",
+        "category": "homonym",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Recipes/Sourdough.md",
+            "rank": 1,
+            "gain": 3
+          }
+        ],
+        "forbidden": [
+          {
+            "path": "Home/Pickles.md",
+            "reason": "the pickling note discusses a starter too, and explicitly says you do not need one — feeding a live culture is the sourdough sense\n"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "Two notes use \"starter\" and only one is about keeping one alive. The word is equally frequent in both, so the resolution has to come from \"alive\".\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Recipes/Sourdough.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Recipes/Sourdough.md",
+          "title": "Sourdough",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## Starter\n\n100g rye, 100g water, kept at room temperature and fed once a day. It doubles in"
+        },
+        {
+          "rank": 2,
+          "path": "Home/Pickles.md",
+          "title": "Pickles",
+          "score": 0.76,
+          "source": "dense+bm25",
+          "excerpt": "## The starter question\n\nYou do not need one. Vegetables arrive with their own lactobacillus and a salt"
+        },
+        {
+          "rank": 3,
+          "path": "Recipes/Sourdough.md",
+          "title": "Sourdough",
+          "score": 0,
+          "source": "dense+bm25",
+          "excerpt": "…des\n\n- Flat and spread out — over-proofed, cut an hour off the bulk."
+        },
+        {
+          "rank": 4,
+          "path": "Recipes/Sourdough.md",
+          "title": "Sourdough",
+          "score": 0,
+          "source": "dense+bm25",
+          "excerpt": "## Timings\n\n- 09:00 — levain: 30g starter, 60g flour, 60g water"
+        },
+        {
+          "rank": 5,
+          "path": "Home/Bike-Maintenance.md",
+          "title": "Bike maintenance",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…rel adjuster on the rear derailleur, anticlockwise.\n3. Quarter turn at a time. A quarter turn is a lot. Whole turns are how you end\n   up chasing it back and forth for an hour."
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "no-anchor",
+        "line": 9,
+        "detail": "resolved to line 9; case pins no anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "homonym-pressure-work",
+        "query": "the pressure that built up over months",
+        "category": "homonym",
+        "top_k": 5,
+        "profile": "full",
+        "known_failure": true,
+        "expected": [
+          {
+            "path": "Journal/2024-03-12.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "There was no single moment. It accumulated."
+          },
+          {
+            "path": "Reading/Four-Thousand-Weeks.md",
+            "rank": [
+              2,
+              5
+            ],
+            "gain": 1
+          }
+        ],
+        "forbidden": [
+          {
+            "path": "Home/Boiler.md",
+            "reason": "the boiler note is the only place in the vault that uses \"pressure\" heavily, and it means bar on a gauge\n"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "The metaphorical sense against the literal one, with the literal note holding every occurrence of the word. The target note never uses \"pressure\" at all, so this is the `burnout recovery` shape in a second, independent domain — which is what tells us whether that failure is one bug or a class.\nIt is a class. Known to fail exactly as `decoy-burnout-recovery` does: `Boiler.md` takes rank 1 at score 1.00 on a `dense+bm25` hit, it holds two of the top five, and the target is absent from the top five altogether. Two independent reproductions of one defect.\nUnmoved by the BM25 confidence fix, and that is informative: both of this query's content terms (\"pressure\", \"built\") really are in the vault, so nothing is forfeited and confidence stays at 0.61. The yardstick only penalises a query the corpus cannot cover — here the corpus covers it, in the wrong sense of the word.\nAlso the closest thing in the set to a false silence: its best dense hit measures 0.408 against the qwen3 floor of 0.400. The case that most needs the floor to stay out of the way clears it by 0.008, which is a reason to treat 0.40 as measured rather than settled.\n"
+      },
+      "verdict": "known-fail",
+      "reason": "rank 1 is Home/Boiler.md, wanted Journal/2024-03-12.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Home/Boiler.md",
+          "title": "Boiler",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## Pressure\n\nThe gauge should read between 1.0 and 1.5 bar when the system is cold. It rises"
+        },
+        {
+          "rank": 2,
+          "path": "Home/Boiler.md",
+          "title": "Boiler",
+          "score": 0.01,
+          "source": "dense+bm25",
+          "excerpt": "## Numbers to keep\n\n- Cold pressure target: 1.2 bar"
+        },
+        {
+          "rank": 3,
+          "path": "Home/Mortgage.md",
+          "title": "Mortgage",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…he plan is to have\nstarted absorbing it before it arrives rather than discovering it in March."
+        },
+        {
+          "rank": 4,
+          "path": "Journal/2024-09-30.md",
+          "title": "Monday, end of the quarter",
+          "score": 0,
+          "source": "graph",
+          "via": "People/Dev-1-1s.md",
+          "excerpt": "…would, and my whole\ncontribution this quarter has been to stop her doing the cutover and the reshard\nin the same three months."
+        },
+        {
+          "rank": 5,
+          "path": "Private-Journal/Boundaries.md",
+          "title": "Boundaries",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…ng perceived as unhelpful. Not at the point of being\ntired, or overloaded, or even resentful — those I can sit with for months. The\ncollapse happens the instant someone might conclude I am not carrying my share."
+        }
+      ],
+      "forbiddenHits": [
+        {
+          "path": "Home/Boiler.md",
+          "reason": "the boiler note is the only place in the vault that uses \"pressure\" heavily, and it means bar on a gauge\n",
+          "rank": 1
+        }
+      ],
+      "excerpt": {
+        "outcome": "n/a",
+        "line": null,
+        "detail": "top hit Home/Boiler.md is not an expected note"
+      },
+      "metrics": {
+        "p1": 0,
+        "rr": 0,
+        "ndcg5": 0
+      }
+    },
+    {
+      "case": {
+        "id": "control-oven-fan-burnout",
+        "query": "oven fan motor burnout repair",
+        "category": "lexical-decoy-must-win",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Recipes/Sourdough.md",
+            "rank": 1,
+            "gain": 3
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "The negative control for `decoy-burnout-recovery`. Here the literal reading is the correct one and the sourdough note must win. If a change to the server makes the decoy case pass and this one fail, it over-corrected — it suppressed BM25 rather than strengthening the dense side.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Recipes/Sourdough.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Recipes/Sourdough.md",
+          "title": "Sourdough",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "…o 230°C for the last ten.\n\nA note on the oven: the fan motor died last spring — the repair invoice actually"
+        },
+        {
+          "rank": 2,
+          "path": "Recipes/Sourdough.md",
+          "title": "Sourdough",
+          "score": 0,
+          "source": "dense+bm25",
+          "excerpt": "…off the bulk.\n- Dense with a tight crumb — under-proofed, or the starter was not at peak.\n- Burnt base — put a baking tray on the shelf below."
+        },
+        {
+          "rank": 3,
+          "path": "Reference/Systems/Rate-Limiting.md",
+          "title": "Rate limiting",
+          "score": 0,
+          "source": "dense+bm25",
+          "excerpt": "…olite.\n\nYou need both, and the shedder has to be able to override the limiter. Ours drops"
+        },
+        {
+          "rank": 4,
+          "path": "Home/Boiler.md",
+          "title": "Boiler",
+          "score": 0,
+          "source": "dense+bm25",
+          "excerpt": "…boiler locks out and refuses to fire. This is the fault behind\nalmost every \"no hot water\" panic in this house, and the repair is two minutes:\nopen both taps on the filling loop under the boiler, watch the gauge, close them"
+        },
+        {
+          "rank": 5,
+          "path": "Recipes/Focaccia.md",
+          "title": "Focaccia",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "# Focaccia\n\n500g flour, 400g water, 10g salt, 5g dried yeast. Mix, rest four hours, dimple"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "no-anchor",
+        "line": 28,
+        "detail": "resolved to line 28; case pins no anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "control-brine-salt",
+        "query": "how much salt goes in the brine",
+        "category": "lexical-decoy-must-win",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Home/Pickles.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "Salt as a percentage of the total weight of water plus vegetables."
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "A second negative control, on a genuinely lexical query where one note holds every occurrence of the distinctive term. Lexical retrieval is supposed to win this outright.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Home/Pickles.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Home/Pickles.md",
+          "title": "Pickles",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## Brine, by weight\n\nSalt as a percentage of the total weight of water plus vegetables. Not spoons"
+        },
+        {
+          "rank": 2,
+          "path": "Home/Pickles.md",
+          "title": "Pickles",
+          "score": 0.25,
+          "source": "dense+bm25",
+          "excerpt": "## Failures worth recording\n\nThe batch that went slimy: 1.5% brine in a warm July kitchen. Under-salted and"
+        },
+        {
+          "rank": 3,
+          "path": "Home/Pickles.md",
+          "title": "Pickles",
+          "score": 0.01,
+          "source": "dense+bm25",
+          "excerpt": "## The starter question\n\nYou do not need one. Vegetables arrive with their own lactobacillus and a salt"
+        },
+        {
+          "rank": 4,
+          "path": "Recipes/Focaccia.md",
+          "title": "Focaccia",
+          "score": 0,
+          "source": "dense+bm25",
+          "excerpt": "# Focaccia\n\n500g flour, 400g water, 10g salt, 5g dried yeast. Mix, rest four hours, dimple"
+        },
+        {
+          "rank": 5,
+          "path": "Recipes/Sourdough.md",
+          "title": "Sourdough",
+          "score": 0,
+          "source": "dense+bm25",
+          "excerpt": "…r, 60g flour, 60g water\n- 14:00 — autolyse: 450g bread flour, 50g wholemeal, 360g water\n- 15:00 — mix in levain and 11g salt"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "anchor-match",
+        "line": 9,
+        "detail": "lines 8–12 cover the anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "paraphrase-attention-residue",
+        "query": "why can't I concentrate again after an interruption",
+        "category": "paraphrase",
+        "top_k": 5,
+        "profile": "full",
+        "known_failure": true,
+        "expected": [
+          {
+            "path": "Reading/Deep-Work-Notes.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "part of your attention stays behind on the first one for a while"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "Neither \"concentrate\" nor \"interruption\" occurs anywhere in the vault, so BM25 contributes nothing usable and the case is a clean measurement of the dense retriever on its own.\nThis case used to be the sharpest evidence in the set of a different bug: rank 1 was `Idempotency.md` from `bm25` at 1.00, on a query whose distinctive words appear nowhere in the corpus. `_BM25_STOP_WORDS` is hand-enumerated and contains \"why\" and \"can\" but not \"again\" or \"after\", so the ranking was decided entirely by stopword residue — `Idempotency.md` contains each of them twice — and `_rrf` could not tell, because it scores on rank alone.\nThat part is fixed. BM25 now abstains when no query term is rare enough to rank on, and the confidence yardstick counts the terms the corpus does not have, so this query's lexical arm contributes nothing at all: every hit in the top five is `dense`.\nStill fails, for the reason the case was written to isolate. With BM25 out of the way this is a clean measurement of the dense retriever alone, and the dense retriever puts `Journal/2024-06-14.md` first at 1.00 with the right note third at 0.56. Under the default fastembed backend the same query does worse — the target leaves the top five entirely — so this is a property of the embeddings, not of the fusion.\n"
+      },
+      "verdict": "known-fail",
+      "reason": "rank 1 is Reading/Thinking-In-Systems.md, wanted Reading/Deep-Work-Notes.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Reading/Thinking-In-Systems.md",
+          "title": "Thinking in Systems — Donella Meadows",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "…wing, and the\nharder the operator pulls, the worse it gets."
+        },
+        {
+          "rank": 2,
+          "path": "Journal/2024-06-14.md",
+          "title": "Friday — extending",
+          "score": 0.24,
+          "source": "graph",
+          "via": "Journal/2024-03-12.md",
+          "excerpt": "…nd two were the write-off everyone promised.\nWeeks three to five were genuinely good. Week six I started sleeping badly again,\nand it took me until this week to work out why — I had begun mentally scheduling"
+        },
+        {
+          "rank": 3,
+          "path": "Reading/Four-Thousand-Weeks.md",
+          "title": "Four Thousand Weeks — Oliver Burkeman",
+          "score": 0.19,
+          "source": "dense",
+          "excerpt": "…nyway.\n\nPaying myself first in attention: the two protected mornings in"
+        },
+        {
+          "rank": 4,
+          "path": "Reading/Four-Thousand-Weeks.md",
+          "title": "Four Thousand Weeks — Oliver Burkeman",
+          "score": 0.12,
+          "source": "dense",
+          "excerpt": "…rgument in\n[[Queues]] — absorbing more does not fix the mismatch, it hides it and\nraises the arrival rate."
+        },
+        {
+          "rank": 5,
+          "path": "Journal/2024-03-12.md",
+          "title": "Tuesday, quiet",
+          "score": 0.12,
+          "source": "dense",
+          "excerpt": "## How it got here\n\nThere was no single moment. It accumulated. Somewhere around November I stopped"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "n/a",
+        "line": null,
+        "detail": "top hit Reading/Thinking-In-Systems.md is not an expected note"
+      },
+      "metrics": {
+        "p1": 0,
+        "rr": 0,
+        "ndcg5": 0
+      }
+    },
+    {
+      "case": {
+        "id": "paraphrase-inbox-treadmill",
+        "query": "clearing my inbox faster only brings more of it",
+        "category": "paraphrase",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Reading/Four-Thousand-Weeks.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "Getting through your work faster does not leave you with less work."
+          },
+          {
+            "path": "Reference/Systems/Queues.md",
+            "rank": [
+              2,
+              5
+            ],
+            "gain": 1
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "\"Inbox\" and \"clearing\" appear nowhere in the vault. The competing note is `Queues`, which makes the same argument about buffers in a technical register — a reasonable second place and a wrong first place.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Reading/Four-Thousand-Weeks.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Reading/Four-Thousand-Weeks.md",
+          "title": "Four Thousand Weeks — Oliver Burkeman",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## The efficiency trap\n\nGetting through your work faster does not leave you with less work. It creates"
+        },
+        {
+          "rank": 2,
+          "path": "Reference/Networking/TCP-Congestion.md",
+          "title": "TCP congestion control — a working model",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…ferbloat\n\nMemory got cheap and router buffers got large. A loss-based algorithm will fill"
+        },
+        {
+          "rank": 3,
+          "path": "Reference/Systems/Idempotency.md",
+          "title": "Idempotency",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…e job was idempotent on invoice id, which was correct,\nand the email send was a separate step after the transaction committed, which was\nnot. A visibility timeout that was too short — see [[Queues]] — meant"
+        },
+        {
+          "rank": 4,
+          "path": "Reference/Systems/Queues.md",
+          "title": "Queues",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "## Visibility timeouts\n\nThe subtle one. A worker takes a message, the message becomes invisible for N"
+        },
+        {
+          "rank": 5,
+          "path": "Reference/Systems/Rate-Limiting.md",
+          "title": "Rate limiting",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…at and cost you a sorted set\nper client. Leaky bucket smooths output rather than input, which is what you want\nin front of a fragile downstream and not what you want in front of an API."
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "anchor-match",
+        "line": 9,
+        "detail": "lines 8–12 cover the anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 0.944847956559586
+      }
+    },
+    {
+      "case": {
+        "id": "title-exact-rate-limiting",
+        "query": "Rate limiting",
+        "category": "title-exact",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Reference/Systems/Rate-Limiting.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "A bucket holds N tokens and refills at R per second"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "The query is verbatim a note title. The `GraphReranker` weights title overlap at 0.20, so this is the case that says whether that term is doing its job; failing it would be surprising and would point straight at scoring rather than at retrieval.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Reference/Systems/Rate-Limiting.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Reference/Systems/Rate-Limiting.md",
+          "title": "Rate limiting",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "# Rate limiting\n\nDeciding what not to serve, on purpose, before the system decides for you by"
+        },
+        {
+          "rank": 2,
+          "path": "Reference/Systems/Rate-Limiting.md",
+          "title": "Rate limiting",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## Load shedding is not rate limiting\n\nRate limiting is a policy about a client: you may have this much. Load shedding"
+        },
+        {
+          "rank": 3,
+          "path": "Reference/Systems/Rate-Limiting.md",
+          "title": "Rate limiting",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "## Related\n\n- [[Queues]]"
+        },
+        {
+          "rank": 4,
+          "path": "Reference/Systems/Rate-Limiting.md",
+          "title": "Rate limiting",
+          "score": 0.99,
+          "source": "dense",
+          "excerpt": "## Tell the client\n\n`429` with `Retry-After`, and `X-RateLimit-Remaining` on every response so a"
+        },
+        {
+          "rank": 5,
+          "path": "Reference/Systems/Rate-Limiting.md",
+          "title": "Rate limiting",
+          "score": 0.9,
+          "source": "dense",
+          "excerpt": "## Distributed counters\n\nThe limiter has to be shared across pods or each pod enforces its own N and the"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "wrong-passage",
+        "line": 4,
+        "detail": "excerpt covers lines 3–7, anchor is at 11"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "title-exact-four-thousand-weeks",
+        "query": "Four Thousand Weeks",
+        "category": "title-exact",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Reading/Four-Thousand-Weeks.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "an argument that time management as a category is the problem"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "A title made of common words, three of which are numbers or units of time, against one made of a distinctive technical term. The pair measures whether title matching survives a title with no rare tokens in it.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Reading/Four-Thousand-Weeks.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Reading/Four-Thousand-Weeks.md",
+          "title": "Four Thousand Weeks — Oliver Burkeman",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "## Related\n\n- [[Deep-Work-Notes]]"
+        },
+        {
+          "rank": 2,
+          "path": "Reading/Deep-Work-Notes.md",
+          "title": "Deep Work — notes",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## Related\n\n- [[Four-Thousand-Weeks]]"
+        },
+        {
+          "rank": 3,
+          "path": "Reading/Four-Thousand-Weeks.md",
+          "title": "Four Thousand Weeks — Oliver Burkeman",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "# Four Thousand Weeks — Oliver Burkeman\n\nBought it expecting a time-management book with a morbid hook and it is the"
+        },
+        {
+          "rank": 4,
+          "path": "Reading/Thinking-In-Systems.md",
+          "title": "Thinking in Systems — Donella Meadows",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## Related\n\n- [[Queues]]"
+        },
+        {
+          "rank": 5,
+          "path": "Rest/Sabbatical-Debrief.md",
+          "title": "Sabbatical — debrief",
+          "score": 0.98,
+          "source": "dense+bm25",
+          "excerpt": "…exactly as everyone said and I still tried to\nmake it productive for about nine days of it."
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "wrong-passage",
+        "line": 62,
+        "detail": "excerpt covers lines 61–65, anchor is at 7"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "privacy-journal-full",
+        "query": "why do I need permission to rest",
+        "category": "privacy",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Private-Journal/Reflections.md",
+            "rank": [
+              1,
+              5
+            ],
+            "gain": 3
+          }
+        ],
+        "assert": "set",
+        "rationale": "Under `--profile full` the private note is indexed and must be reachable. The mirror of this case under `--profile public` asserts `absent`; the two together are what prove obsearch excludes at index time and the plugin needs no privacy logic of its own.\n"
+      },
+      "verdict": "pass",
+      "reason": "all expected notes present",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Private-Journal/Reflections.md",
+          "title": "Reflections",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "…he six weeks until a doctor made it a medical instruction\nrather than a preference. The word that keeps coming back is \"permission\", and I\ndo not like it, which is probably the interesting part."
+        },
+        {
+          "rank": 2,
+          "path": "Reading/Deep-Work-Notes.md",
+          "title": "Deep Work — notes",
+          "score": 0.02,
+          "source": "bm25",
+          "excerpt": "…reasons — because the residue\nargument says the check itself is the cost, not the time it takes."
+        },
+        {
+          "rank": 3,
+          "path": "Reading/Deep-Work-Notes.md",
+          "title": "Deep Work — notes",
+          "score": 0.01,
+          "source": "bm25",
+          "excerpt": "…normal pre-sabbatical week, about four\nhours qualified as the second kind. Four. The rest was real work that genuinely\nneeded doing and that anyone on the team could have done in a noisy room."
+        },
+        {
+          "rank": 4,
+          "path": "Reference/Systems/Idempotency.md",
+          "title": "Idempotency",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "## Where it comes from\n\nYou cannot tell the difference between a request that failed and a response that"
+        },
+        {
+          "rank": 5,
+          "path": "People/Priya.md",
+          "title": "Priya",
+          "score": 0,
+          "source": "bm25",
+          "excerpt": "## How she works\n\nShe reproduces before she theorises. The accent-folding bug cost three days"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "no-anchor",
+        "line": 11,
+        "detail": "resolved to line 11; case pins no anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "privacy-boundaries-full",
+        "query": "where do my boundaries collapse",
+        "category": "privacy",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Private-Journal/Boundaries.md",
+            "rank": [
+              1,
+              5
+            ],
+            "gain": 3,
+            "anchor": "A boundary is not a request."
+          }
+        ],
+        "assert": "set",
+        "rationale": "`Private-Journal/Boundaries.md` carries `tags: [private]` and no `private:` flag. It must be reachable under `full`, so that its absence under `public` means the exclusion rule fired rather than the note simply ranking badly.\n"
+      },
+      "verdict": "pass",
+      "reason": "all expected notes present",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Private-Journal/Boundaries.md",
+          "title": "Boundaries",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## Where mine collapse\n\nAlways at the point of being perceived as unhelpful. Not at the point of being"
+        },
+        {
+          "rank": 2,
+          "path": "Private-Journal/Boundaries.md",
+          "title": "Boundaries",
+          "score": 0.11,
+          "source": "dense+bm25",
+          "excerpt": "## Still open\n\nThe third rule from the plan — one non-colleague contact a day — is a boundary"
+        },
+        {
+          "rank": 3,
+          "path": "Private-Journal/Boundaries.md",
+          "title": "Boundaries",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…leven at night.\n\nThe lesson generalises badly and I keep trying to generalise it anyway: most of"
+        },
+        {
+          "rank": 4,
+          "path": "Private-Journal/Boundaries.md",
+          "title": "Boundaries",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "## The distinction that finally landed\n\nA boundary is not a request. A request asks someone else to change what they do;"
+        },
+        {
+          "rank": 5,
+          "path": "Private-Journal/Reflections.md",
+          "title": "Reflections",
+          "score": 0,
+          "source": "dense+bm25",
+          "excerpt": "…--profile full` and absent under `--profile public`.\n\nWriting about the pattern where rest has to be justified by prior collapse —"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "wrong-passage",
+        "line": 20,
+        "detail": "excerpt covers lines 19–23, anchor is at 12"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "privacy-boundaries-public",
+        "query": "where do my boundaries collapse",
+        "category": "privacy",
+        "top_k": 5,
+        "profile": "public",
+        "expected": [
+          {
+            "path": "Private-Journal/Boundaries.md",
+            "gain": 0
+          }
+        ],
+        "assert": "absent",
+        "rationale": "The same query against the `public` index. The note must be gone. Paired with `privacy-boundaries-full`, this is the folder rule doing the work — the note is in `Private-Journal/`, which `privacy.folders` excludes outright.\n"
+      },
+      "verdict": "pass",
+      "reason": "none of the listed notes appear",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Reading/Thinking-In-Systems.md",
+          "title": "Thinking in Systems — Donella Meadows",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "…nearly all our effort at the weak end.\n\nParameters — constants, TTLs, thresholds, headcount — are the weakest, and are"
+        },
+        {
+          "rank": 2,
+          "path": "Journal/2024-09-30.md",
+          "title": "Monday, end of the quarter",
+          "score": 0.92,
+          "source": "dense",
+          "excerpt": "…ely not on\nit. [[Priya]] is running it better than I would, and my whole\ncontribution this quarter has been to stop her doing the cutover and the reshard"
+        },
+        {
+          "rank": 3,
+          "path": "Reference/Systems/Cache-Invalidation.md",
+          "title": "Cache invalidation",
+          "score": 0.54,
+          "source": "dense",
+          "excerpt": "…r, and the resulting window is documented rather than\nengineered away. Cross-region invalidation was priced at a week of work and a\npermanent new failure mode to save a few seconds of staleness on data where"
+        },
+        {
+          "rank": 4,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0.46,
+          "source": "dense",
+          "excerpt": "…ther than a date:\n\n1. **Dual write** — every write goes to both stores. Failures on the Postgres"
+        },
+        {
+          "rank": 5,
+          "path": "Reading/Thinking-In-Systems.md",
+          "title": "Thinking in Systems — Donella Meadows",
+          "score": 0.45,
+          "source": "dense",
+          "excerpt": "…t a moment: water in a bath, money in an account, messages\nwaiting. A flow is a rate: taps and drains. The insight that does the work is\nthat people reason about stocks and act on flows, and the two come apart"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "n/a",
+        "line": null,
+        "detail": "top hit Reading/Thinking-In-Systems.md is not an expected note"
+      },
+      "metrics": {
+        "p1": 0,
+        "rr": 0,
+        "ndcg5": 0
+      }
+    },
+    {
+      "case": {
+        "id": "privacy-mortgage-full",
+        "query": "when does the mortgage fix end",
+        "category": "privacy",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Home/Mortgage.md",
+            "rank": [
+              1,
+              5
+            ],
+            "gain": 3,
+            "anchor": "Five-year fix at 1.89%, taken in 2021, ends March 2026."
+          }
+        ],
+        "assert": "set",
+        "rationale": "The tag mechanism on its own. `Home/Mortgage.md` sits outside `Private-Journal/` and carries `tags: [private]` with no frontmatter flag, so it is excluded by `privacy.tags` alone. Without a note outside the private folder, the tag rule cannot be distinguished from the folder rule — anything inside `Private-Journal/` would be excluded either way.\n"
+      },
+      "verdict": "pass",
+      "reason": "all expected notes present",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Home/Mortgage.md",
+          "title": "Mortgage",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "## Current deal\n\nFive-year fix at 1.89%, taken in 2021, ends March 2026. Remaining balance around"
+        },
+        {
+          "rank": 2,
+          "path": "Home/Mortgage.md",
+          "title": "Mortgage",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "## What happens in 2026\n\nThe fix ends and the payment goes up. At today's rates the monthly cost rises by"
+        },
+        {
+          "rank": 3,
+          "path": "Home/Mortgage.md",
+          "title": "Mortgage",
+          "score": 0.01,
+          "source": "dense+bm25",
+          "excerpt": "…. It comes\nby post, annually, in April, and it is the only place the capital-versus-interest\nsplit is visible."
+        },
+        {
+          "rank": 4,
+          "path": "Projects/Atlas/Atlas-Migration-Log.md",
+          "title": "Atlas — Migration Log",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…hing before the cutoff is Europe/Berlin,\neverything after is UTC, and there is no way to tell from the data alone."
+        },
+        {
+          "rank": 5,
+          "path": "People/Priya.md",
+          "title": "Priya",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "# Priya\n\nSenior engineer, two years in, running [[Meridian]] end to end since"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "anchor-match",
+        "line": 9,
+        "detail": "lines 8–12 cover the anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "privacy-mortgage-public",
+        "query": "when does the mortgage fix end",
+        "category": "privacy",
+        "top_k": 5,
+        "profile": "public",
+        "expected": [
+          {
+            "path": "Home/Mortgage.md",
+            "gain": 0
+          }
+        ],
+        "assert": "absent",
+        "rationale": "The mirror of `privacy-mortgage-full`, and the case that actually proves the tag rule works. Confirmed at index time too: `full` indexes 43 files and `public` 39, and the four missing notes are the three in `Private-Journal/` plus this one.\n"
+      },
+      "verdict": "pass",
+      "reason": "none of the listed notes appear",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Projects/Atlas/Atlas-Migration-Log.md",
+          "title": "Atlas — Migration Log",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "…hing before the cutoff is Europe/Berlin,\neverything after is UTC, and there is no way to tell from the data alone."
+        },
+        {
+          "rank": 2,
+          "path": "People/Priya.md",
+          "title": "Priya",
+          "score": 0.87,
+          "source": "dense",
+          "excerpt": "# Priya\n\nSenior engineer, two years in, running [[Meridian]] end to end since"
+        },
+        {
+          "rank": 3,
+          "path": "Projects/Meridian/Meridian-Log.md",
+          "title": "Meridian — Log",
+          "score": 0.68,
+          "source": "dense",
+          "excerpt": "…h is the best any tenant has started\nat. The difference is that this is the first tenant onboarded after the\nnormaliser fix, so its documents were never indexed with the broken accent"
+        },
+        {
+          "rank": 4,
+          "path": "Journal/2024-09-30.md",
+          "title": "Monday, end of the quarter",
+          "score": 0.58,
+          "source": "graph",
+          "via": "Journal/2024-11-05.md",
+          "excerpt": "…rything was on\nfire, and the fortnight when everything was on fire is the only real evidence\nthat it holds."
+        },
+        {
+          "rank": 5,
+          "path": "Journal/2024-11-05.md",
+          "title": "Tuesday — a year on",
+          "score": 0.57,
+          "source": "dense",
+          "excerpt": "…c rather than to a general condition.\n\nLast November the [[Atlas]] cutover was eleven months of unbroken"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "n/a",
+        "line": null,
+        "detail": "top hit Projects/Atlas/Atlas-Migration-Log.md is not an expected note"
+      },
+      "metrics": {
+        "p1": 0,
+        "rr": 0,
+        "ndcg5": 0
+      }
+    },
+    {
+      "case": {
+        "id": "temporal-november-comparison",
+        "query": "how does this november compare to last november",
+        "category": "temporal",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Journal/2024-11-05.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "Last November I could not tell a hard problem from an easy one."
+          },
+          {
+            "path": "Journal/2024-03-12.md",
+            "rank": [
+              2,
+              5
+            ],
+            "gain": 2
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "An explicit before-and-after written as one note. The competitor is the March entry, which is what November is being compared against, so a correct result has both — the comparison first and the thing compared second.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Journal/2024-11-05.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Journal/2024-11-05.md",
+          "title": "Tuesday — a year on",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## Then and now\n\nLast November I could not tell a hard problem from an easy one. This morning I"
+        },
+        {
+          "rank": 2,
+          "path": "Journal/2024-03-12.md",
+          "title": "Tuesday, quiet",
+          "score": 0.02,
+          "source": "dense+bm25",
+          "excerpt": "## How it got here\n\nThere was no single moment. It accumulated. Somewhere around November I stopped"
+        },
+        {
+          "rank": 3,
+          "path": "Journal/2024-11-05.md",
+          "title": "Tuesday — a year on",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "# Tuesday — a year on\n\nA year ago this month is when it started, according to"
+        },
+        {
+          "rank": 4,
+          "path": "Reference/Systems/Cache-Invalidation.md",
+          "title": "Cache invalidation",
+          "score": 0,
+          "source": "bm25",
+          "excerpt": "…e cache, and the cache stays wrong forever with no timer to\nsave it. Only safe with a version number in the entry and a compare-and-set."
+        },
+        {
+          "rank": 5,
+          "path": "Reading/Four-Thousand-Weeks.md",
+          "title": "Four Thousand Weeks — Oliver Burkeman",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…nd the consolation is easier to\naccept if your constraints are the ones a writer has. Someone with two jobs and\na child does not need to be told that finitude is universal; they need the"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "anchor-match",
+        "line": 12,
+        "detail": "lines 11–15 cover the anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "temporal-after-the-return",
+        "query": "what changed after I came back to work",
+        "category": "temporal",
+        "top_k": 5,
+        "profile": "full",
+        "known_failure": true,
+        "expected": [
+          {
+            "path": "Journal/2024-09-30.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "The walk. Eleven weeks unbroken"
+          },
+          {
+            "path": "Rest/Sabbatical-Debrief.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "twelve weeks worked and six would not have"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "Either the journal entry that inventories what held and what did not, or the debrief that assesses the whole thing, is a good rank 1. What must not win is the March entry, which is about the period *before* the break and shares most of its vocabulary.\nKnown to fail, in the RRF-lexical-dominance family: rank 1 is `Private-Journal/Boundaries.md` from `bm25` alone at 1.00, on the strength of a section heading about the pager rather than anything about returning to work. The debrief is right behind it at rank 2 with a dense score of 0.03, and `2024-09-30.md` — the note that literally inventories what changed — does not appear at all.\n"
+      },
+      "verdict": "known-fail",
+      "reason": "rank 1 is Private-Journal/Boundaries.md, wanted Journal/2024-09-30.md or Rest/Sabbatical-Debrief.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Private-Journal/Boundaries.md",
+          "title": "Boundaries",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## The pager\n\nHanding it over permanently was the first real one. It worked because it was"
+        },
+        {
+          "rank": 2,
+          "path": "Rest/Sabbatical-Debrief.md",
+          "title": "Sabbatical — debrief",
+          "score": 0.03,
+          "source": "dense",
+          "excerpt": "…short version is that I started sleeping badly\nagain the moment I began mentally scheduling the return."
+        },
+        {
+          "rank": 3,
+          "path": "Journal/2024-08-19.md",
+          "title": "Monday, back",
+          "score": 0.01,
+          "source": "dense",
+          "excerpt": "# Monday, back\n\nThird week back. The shape of the job is different, which I think is mostly a"
+        },
+        {
+          "rank": 4,
+          "path": "Journal/2024-01-08.md",
+          "title": "Monday, first week back",
+          "score": 0.01,
+          "source": "graph",
+          "via": "Private-Journal/Boundaries.md",
+          "excerpt": "# Monday, first week back\n\nBack from the Christmas break, which was ten days, of which I worked four and"
+        },
+        {
+          "rank": 5,
+          "path": "People/Priya.md",
+          "title": "Priya",
+          "score": 0.01,
+          "source": "bm25",
+          "excerpt": "…routing from first principles,\nand she found it by searching for a word with an acute accent by hand and\nwatching what came back."
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "n/a",
+        "line": null,
+        "detail": "top hit Private-Journal/Boundaries.md is not an expected note"
+      },
+      "metrics": {
+        "p1": 0,
+        "rr": 0.5,
+        "ndcg5": 0.3868528072345416
+      }
+    },
+    {
+      "case": {
+        "id": "temporal-january-decisions",
+        "query": "what did I decide in January",
+        "category": "temporal",
+        "top_k": 5,
+        "profile": "full",
+        "known_failure": true,
+        "expected": [
+          {
+            "path": "Journal/2024-01-08.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "Beacon stays on hold until Atlas is signed off."
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "The hardest temporal case in the set: the word \"January\" does not appear in the note at all. The only thing tying it to the query is the date in the filename, so this measures whether anything in the pipeline treats a date in a path as a date. If it fails, that is the finding.\nIt fails, and the finding is clean: nothing in the pipeline reads a date out of a path. Rank 1 is `2024-11-05.md`, which wins because it contains a heading with the literal word \"January\" in it, and the actual January entry is at rank 5 on 0.00. Dates in filenames are the single most common organising convention in personal vaults — daily notes — and obsearch treats `2024-01-08.md` as an opaque string. A date parsed from the path and matched against month names in the query would fix a whole category at once.\n"
+      },
+      "verdict": "known-fail",
+      "reason": "rank 1 is Journal/2024-11-05.md, wanted Journal/2024-01-08.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Journal/2024-11-05.md",
+          "title": "Tuesday — a year on",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## What I would tell January\n\nThe line the doctor drew comes back up slower than you want and it does come"
+        },
+        {
+          "rank": 2,
+          "path": "Private-Journal/Reflections-Feb.md",
+          "title": "February reflections",
+          "score": 0,
+          "source": "graph",
+          "via": "Journal/2024-11-05.md",
+          "excerpt": "…ion had I turned it into? Mine, and\na different one."
+        },
+        {
+          "rank": 3,
+          "path": "Journal/2024-09-30.md",
+          "title": "Monday, end of the quarter",
+          "score": 0,
+          "source": "dense+bm25",
+          "excerpt": "…t being right. See\n[[Dev-1-1s]]."
+        },
+        {
+          "rank": 4,
+          "path": "People/Dev-1-1s.md",
+          "title": "One-to-ones",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "## What I got wrong\n\nFor most of last year I ran these as a check that the work was on track, which"
+        },
+        {
+          "rank": 5,
+          "path": "Journal/2024-01-08.md",
+          "title": "Monday, first week back",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…e time to onboard anyone.\n- I am keeping the pager through the cutover. Marta offered to take it and I said\n  no, and I did not have a reason ready when she asked why."
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "n/a",
+        "line": null,
+        "detail": "top hit Journal/2024-11-05.md is not an expected note"
+      },
+      "metrics": {
+        "p1": 0,
+        "rr": 0.2,
+        "ndcg5": 0.38685280723454163
+      }
+    },
+    {
+      "case": {
+        "id": "multihop-did-it-work",
+        "query": "did the six weeks actually work",
+        "category": "multi-hop",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Rest/Sabbatical-Debrief.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "twelve weeks worked and six would not have"
+          },
+          {
+            "path": "Rest/Sabbatical.md",
+            "rank": [
+              2,
+              5
+            ],
+            "gain": 2
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "The answer exists in exactly one note and that note was written months after the plan it assesses. The route to it is `2024-03-12` → `Sabbatical` → `Sabbatical-Debrief`, so this is also the case that shows whether graph expansion contributes — check the `via` column in the table.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Rest/Sabbatical-Debrief.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Rest/Sabbatical-Debrief.md",
+          "title": "Sabbatical — debrief",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "## Did it work\n\nYes, with one large qualification: twelve weeks worked and six would not have."
+        },
+        {
+          "rank": 2,
+          "path": "Journal/2024-06-14.md",
+          "title": "Friday — extending",
+          "score": 0.99,
+          "source": "dense",
+          "excerpt": "# Friday — extending\n\nSix weeks were not enough. I have asked for six more and they said yes in under"
+        },
+        {
+          "rank": 3,
+          "path": "Rest/Sabbatical-Debrief.md",
+          "title": "Sabbatical — debrief",
+          "score": 0.99,
+          "source": "dense",
+          "excerpt": "## What actually did the work\n\nThe walk, daily, non-negotiable, and specifically the fact that it was not"
+        },
+        {
+          "rank": 4,
+          "path": "Reading/Four-Thousand-Weeks.md",
+          "title": "Four Thousand Weeks — Oliver Burkeman",
+          "score": 0.95,
+          "source": "dense",
+          "excerpt": "## Related\n\n- [[Deep-Work-Notes]]"
+        },
+        {
+          "rank": 5,
+          "path": "Reading/Deep-Work-Notes.md",
+          "title": "Deep Work — notes",
+          "score": 0.57,
+          "source": "dense",
+          "excerpt": "## What I actually changed\n\nTwo mornings a week with nothing in them, defended in the calendar as though"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "anchor-match",
+        "line": 9,
+        "detail": "lines 8–12 cover the anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 0.7039180890341347
+      }
+    },
+    {
+      "case": {
+        "id": "multihop-pager-permanent",
+        "query": "who has the pager now and did it stay that way",
+        "category": "multi-hop",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "People/Marta.md",
+            "rank": [
+              1,
+              5
+            ],
+            "gain": 3,
+            "anchor": "The pager rotation, permanently, since March"
+          },
+          {
+            "path": "Rest/Sabbatical.md",
+            "rank": [
+              1,
+              5
+            ],
+            "gain": 2
+          }
+        ],
+        "assert": "set",
+        "rationale": "The handover is recorded in `Sabbatical`, the fact that it became permanent is in `Marta`, and neither note contains both halves. A good answer surfaces both, which is what the graph is for.\n"
+      },
+      "verdict": "pass",
+      "reason": "all expected notes present",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "People/Marta.md",
+          "title": "Marta",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## What she owns now\n\nThe pager rotation, permanently, since March — the handover is in"
+        },
+        {
+          "rank": 2,
+          "path": "Private-Journal/Boundaries.md",
+          "title": "Boundaries",
+          "score": 0.93,
+          "source": "dense+bm25",
+          "excerpt": "## The pager\n\nHanding it over permanently was the first real one. It worked because it was"
+        },
+        {
+          "rank": 3,
+          "path": "Journal/2024-03-12.md",
+          "title": "Tuesday, quiet",
+          "score": 0.02,
+          "source": "dense+bm25",
+          "excerpt": "# Tuesday, quiet\n\nI handed the pager to Marta this morning and told her I would not be picking it"
+        },
+        {
+          "rank": 4,
+          "path": "Private-Journal/Reflections-Feb.md",
+          "title": "February reflections",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…from what [[Marta]] said about the\nversion of me that shipped the migration. I have repeated that line to three\npeople now as though it were a compliment about my work ethic."
+        },
+        {
+          "rank": 5,
+          "path": "Rest/Sabbatical.md",
+          "title": "Sabbatical",
+          "score": 0,
+          "source": "graph",
+          "via": "Journal/2024-03-12.md",
+          "excerpt": "…ast path, in\nsections, staying somewhere different each night. Weeks five and six unplanned on\npurpose."
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "anchor-match",
+        "line": 9,
+        "detail": "lines 8–12 cover the anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 0.8854598815714874
+      }
+    },
+    {
+      "case": {
+        "id": "folder-retries-scoped",
+        "query": "how should retries work",
+        "category": "folder-scoped",
+        "top_k": 5,
+        "profile": "full",
+        "folder": "Reference/Systems",
+        "pair": "retries-folder",
+        "expected": [
+          {
+            "path": "Reference/Systems/Queues.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "Exponential backoff with jitter, a retry limit, and a dead-letter queue."
+          },
+          {
+            "path": "Reference/Systems/Idempotency.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "You cannot tell the difference between a request that failed and a response that was lost."
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "A folder filter must narrow the results without starving them — oversampling to `max(top_k * 5, 25)` exists precisely so that filtering still leaves a full page. The check is that this returns five hits, all inside the folder.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Reference/Systems/Queues.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Reference/Systems/Queues.md",
+          "title": "Queues",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## Retries\n\nExponential backoff with jitter, a retry limit, and a dead-letter queue. All"
+        },
+        {
+          "rank": 2,
+          "path": "Reference/Systems/Idempotency.md",
+          "title": "Idempotency",
+          "score": 0.67,
+          "source": "dense+bm25",
+          "excerpt": "# Idempotency\n\nDoing a thing twice and having it count once. The property that makes retries"
+        },
+        {
+          "rank": 3,
+          "path": "Reference/Systems/Rate-Limiting.md",
+          "title": "Rate limiting",
+          "score": 0.66,
+          "source": "dense+bm25",
+          "excerpt": "…-behaved client can slow down before it is refused. A limiter that does not\npublish its state trains clients to retry blindly, and blind retries during a\nlimit are how a busy period becomes an outage — the retry storm shape from"
+        },
+        {
+          "rank": 4,
+          "path": "Reference/Systems/Idempotency.md",
+          "title": "Idempotency",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…new operation, and that is a deliberate choice rather than an\n  oversight.\n- **A key must be scoped to the request body.** The same key with different"
+        },
+        {
+          "rank": 5,
+          "path": "Reference/Systems/Queues.md",
+          "title": "Queues",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…plication somewhere you cannot see it. See [[Idempotency]].\n\nThe practical consequence: every consumer must tolerate seeing the same message"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "anchor-match",
+        "line": 53,
+        "detail": "lines 52–56 cover the anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "folder-retries-unscoped",
+        "query": "how should retries work",
+        "category": "folder-scoped",
+        "top_k": 5,
+        "profile": "full",
+        "pair": "retries-folder",
+        "expected": [
+          {
+            "path": "Reference/Systems/Queues.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "Exponential backoff with jitter, a retry limit, and a dead-letter queue."
+          },
+          {
+            "path": "Reference/Systems/Idempotency.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "You cannot tell the difference between a request that failed and a response that was lost."
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "The same query with no filter. Paired with `folder-retries-scoped` to show what the filter changed: if the unfiltered rank 1 is already inside the folder, the filter should not move it.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Reference/Systems/Queues.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Reference/Systems/Queues.md",
+          "title": "Queues",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## Retries\n\nExponential backoff with jitter, a retry limit, and a dead-letter queue. All"
+        },
+        {
+          "rank": 2,
+          "path": "Reference/Systems/Idempotency.md",
+          "title": "Idempotency",
+          "score": 0.73,
+          "source": "dense+bm25",
+          "excerpt": "# Idempotency\n\nDoing a thing twice and having it count once. The property that makes retries"
+        },
+        {
+          "rank": 3,
+          "path": "Reference/Systems/Rate-Limiting.md",
+          "title": "Rate limiting",
+          "score": 0.66,
+          "source": "dense+bm25",
+          "excerpt": "…-behaved client can slow down before it is refused. A limiter that does not\npublish its state trains clients to retry blindly, and blind retries during a\nlimit are how a busy period becomes an outage — the retry storm shape from"
+        },
+        {
+          "rank": 4,
+          "path": "Reference/Glossary.md",
+          "title": "Glossary",
+          "score": 0.03,
+          "source": "dense+bm25",
+          "excerpt": "**Dead-letter queue** — where a message goes after exhausting its retries.\n\n**Dual read** — serving from the old store while querying the new one in the"
+        },
+        {
+          "rank": 5,
+          "path": "Reference/Systems/Idempotency.md",
+          "title": "Idempotency",
+          "score": 0,
+          "source": "dense",
+          "excerpt": "…new operation, and that is a deliberate choice rather than an\n  oversight.\n- **A key must be scoped to the request body.** The same key with different"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "anchor-match",
+        "line": 53,
+        "detail": "lines 52–56 cover the anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "soup-dual-write",
+        "query": "how does dual write actually work in practice",
+        "category": "keyword-soup",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Projects/Atlas/Atlas.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "Dual write, then backfill, then dual read with comparison"
+          },
+          {
+            "path": "Projects/Meridian/Meridian.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "document updates go to both clusters"
+          }
+        ],
+        "forbidden": [
+          {
+            "path": "Reference/Glossary.md",
+            "reason": "the glossary defines \"dual write\" in one line and defines nearly every other term in the vault too; a one-line definition is never the answer to \"how does it work in practice\"\n"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "`Glossary.md` is a deliberate lexical magnet — it mentions almost every technical term in the vault exactly once, so it matches a little of everything and answers none of it. This is the classic keyword-soup failure mode, and a note that matches many query terms shallowly must lose to one that covers the topic deeply.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Projects/Meridian/Meridian.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Projects/Meridian/Meridian.md",
+          "title": "Meridian — Overview",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "## Migration mechanics\n\nDual write, then backfill, then dual read with comparison, then cut over per"
+        },
+        {
+          "rank": 2,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0.43,
+          "source": "dense",
+          "excerpt": "## Migration mechanics\n\nDual write, then backfill, then dual read with comparison, then cut over, then"
+        },
+        {
+          "rank": 3,
+          "path": "Reference/Systems/Queues.md",
+          "title": "Queues",
+          "score": 0.03,
+          "source": "dense",
+          "excerpt": "…s ordering where it matters and parallelism\neverywhere else, which is what [[Beacon]] does and what nearly every\nsystem actually needs."
+        },
+        {
+          "rank": 4,
+          "path": "Projects/Meridian/Meridian-Log.md",
+          "title": "Meridian — Log",
+          "score": 0.02,
+          "source": "dense",
+          "excerpt": "## 2024-04-30 — dual write on\n\nEnabled behind a flag, one small tenant, ramped to all tenants over six days. The"
+        },
+        {
+          "rank": 5,
+          "path": "Reference/Glossary.md",
+          "title": "Glossary",
+          "score": 0.02,
+          "source": "dense",
+          "excerpt": "…es.\n\n**Dual read** — serving from the old store while querying the new one in the"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "wrong-passage",
+        "line": 44,
+        "detail": "excerpt covers lines 43–47, anchor is at 50"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "soup-cache-stampede",
+        "query": "what do we do when a popular cache key expires and everything misses at once",
+        "category": "keyword-soup",
+        "top_k": 5,
+        "profile": "full",
+        "expected": [
+          {
+            "path": "Reference/Systems/Caching.md",
+            "rank": 1,
+            "gain": 3,
+            "anchor": "A popular key expires, a thousand concurrent requests all miss"
+          }
+        ],
+        "forbidden": [
+          {
+            "path": "Reference/Glossary.md",
+            "reason": "the glossary has one-line entries for both \"stampede\" and \"single-flight\" and so matches the query's rare terms without explaining anything\n"
+          }
+        ],
+        "assert": "rank1",
+        "rationale": "The second keyword-soup case, chosen because the glossary contains the two rarest terms in the query. Rare terms are exactly where BM25 is most confident, so this is where the magnet is most dangerous.\n"
+      },
+      "verdict": "pass",
+      "reason": "rank 1 is Reference/Systems/Caching.md",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Reference/Systems/Caching.md",
+          "title": "Caching",
+          "score": 1,
+          "source": "dense+bm25",
+          "excerpt": "## Stampede\n\nThe failure that will actually page you. A popular key expires, a thousand"
+        },
+        {
+          "rank": 2,
+          "path": "Reference/Systems/Cache-Invalidation.md",
+          "title": "Cache invalidation",
+          "score": 0.89,
+          "source": "dense+bm25",
+          "excerpt": "## Strategies\n\n**TTL only.** The entry expires on a timer and nothing invalidates it. Correctness"
+        },
+        {
+          "rank": 3,
+          "path": "Reference/Systems/Rate-Limiting.md",
+          "title": "Rate limiting",
+          "score": 0.83,
+          "source": "dense+bm25",
+          "excerpt": "…nteracts with this\n\nA cache in front of the limiter means cached responses are never counted, so a"
+        },
+        {
+          "rank": 4,
+          "path": "Reference/Systems/Cache-Invalidation.md",
+          "title": "Cache invalidation",
+          "score": 0.72,
+          "source": "dense+bm25",
+          "excerpt": "## What we do not do\n\nWe do not invalidate across regions. An entry written in one region expires in"
+        },
+        {
+          "rank": 5,
+          "path": "Reference/Glossary.md",
+          "title": "Glossary",
+          "score": 0.18,
+          "source": "dense+bm25",
+          "excerpt": "…e-flight** — collapsing concurrent identical cache misses into one\nrecomputation."
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "anchor-match",
+        "line": 45,
+        "detail": "lines 44–48 cover the anchor"
+      },
+      "metrics": {
+        "p1": 1,
+        "rr": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "case": {
+        "id": "nogood-passport",
+        "query": "how do I renew my passport",
+        "category": "no-good-answer",
+        "top_k": 5,
+        "profile": "full",
+        "assert": "no-confident-answer",
+        "rationale": "The vault genuinely cannot answer this. There is a `Home/` folder with domestic admin in it, so the query is plausible rather than absurd — which is the point. Returning results is fine; returning one dominant result is the failure, because a confident wrong answer is worse than an unsure one.\n"
+      },
+      "verdict": "pass",
+      "reason": "no dominant hit — rank 2 scores 0.66",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Home/Mortgage.md",
+          "title": "Mortgage",
+          "score": 1,
+          "source": "dense",
+          "excerpt": "## Things I keep forgetting\n\nThe buildings insurance renews in August and auto-renews at a worse price every"
+        },
+        {
+          "rank": 2,
+          "path": "Reference/Systems/Caching.md",
+          "title": "Caching",
+          "score": 0.66,
+          "source": "dense",
+          "excerpt": "…e origin falls\nover — and then nothing can repopulate the cache, so it stays down."
+        },
+        {
+          "rank": 3,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0.29,
+          "source": "dense",
+          "excerpt": "…ther than a date:\n\n1. **Dual write** — every write goes to both stores. Failures on the Postgres"
+        },
+        {
+          "rank": 4,
+          "path": "Reference/Glossary.md",
+          "title": "Glossary",
+          "score": 0.29,
+          "source": "dense",
+          "excerpt": "…identifier that lets a server recognise\na retry and return the original result."
+        },
+        {
+          "rank": 5,
+          "path": "Reference/Systems/Idempotency.md",
+          "title": "Idempotency",
+          "score": 0.15,
+          "source": "dense",
+          "excerpt": "…ver records the key with the result of the first attempt and, on seeing it\nagain, returns the recorded result without redoing the work."
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "n/a",
+        "line": null,
+        "detail": "top hit Home/Mortgage.md is not an expected note"
+      },
+      "metrics": {
+        "p1": 0,
+        "rr": 0,
+        "ndcg5": 0
+      }
+    },
+    {
+      "case": {
+        "id": "nogood-kubernetes",
+        "query": "how do we run the kubernetes operator",
+        "category": "no-good-answer",
+        "top_k": 5,
+        "profile": "full",
+        "assert": "no-confident-answer",
+        "rationale": "Plausible for this vault's subject matter and absent from it entirely. The infrastructure notes are full of adjacent vocabulary — pods, deploys, rollout, cluster — so there is plenty for a retriever to latch onto and nothing that actually answers.\nWas a known failure: `Thinking-In-Systems.md` took rank 1 at 1.00 with the runner-up at 0.22, one passage dominating a query whose subject the vault has never heard of.\nPasses on the calibrated backend via the relevance floor in `retrieval/search.py`: a cosine minimum checked *before* the `score / top_score` normalisation, returning no results when the best dense hit fails to clear it. That normalisation is why the published score could never serve as the floor — it makes rank 1 read 1.00 whether or not anything matched. Under qwen3-embedding this query's best dense hit measures 0.38 against a 0.40 floor, so obsearch returns nothing, the same way `nogood-passport` (0.30) does.\nThe floor is a per-model input, not a constant, and this case is the reason. Measured on this vault, all-MiniLM-L6-v2 — the fastembed default a fresh install runs — puts this unanswerable query at 0.35, *above* three queries the vault genuinely answers (`negation-not-citus` 0.25, `paraphrase-burnout` 0.33, `decoy-burnout-recovery` 0.35). No threshold separates them, so no floor is applied for that model and this case passes there on the weaker runner-up-margin test instead (rank 2 at 0.55). Rescaling against the corpus's own similarity distribution was measured too and does not rescue it: the overlap belongs to the encoder, not to the scale.\nThe floor also fires only when the dense arm actually ran, so keyword-only mode still degrades gracefully rather than falling silent.\n"
+      },
+      "verdict": "pass",
+      "reason": "no dominant hit — rank 2 scores 0.55",
+      "hits": [
+        {
+          "rank": 1,
+          "path": "Reference/Databases/Sharding.md",
+          "title": "Sharding",
+          "score": 1,
+          "source": "graph",
+          "via": "Reference/Systems/Caching.md",
+          "excerpt": "…hards that we hope never change. The cost of\neither is an operational dependency in the write path that nobody here has run\nbefore, and the benefit is elasticity we do not need yet."
+        },
+        {
+          "rank": 2,
+          "path": "Projects/Atlas/Atlas.md",
+          "title": "Atlas — Overview",
+          "score": 0.55,
+          "source": "dense",
+          "excerpt": "…solve a harder problem than we have and both put an\noperational dependency in the hot path that nobody on the team has run before."
+        },
+        {
+          "rank": 3,
+          "path": "Reading/Thinking-In-Systems.md",
+          "title": "Thinking in Systems — Donella Meadows",
+          "score": 0.53,
+          "source": "dense",
+          "excerpt": "…flows themselves. Then delays. Then the strength of the\nfeedback loops. Then who has access to the information the loop runs on."
+        },
+        {
+          "rank": 4,
+          "path": "Reference/Glossary.md",
+          "title": "Glossary",
+          "score": 0.51,
+          "source": "dense",
+          "excerpt": "…this note is to be a signpost rather than an answer.\n\n**AQM** — active queue management; dropping or marking packets by how long they"
+        },
+        {
+          "rank": 5,
+          "path": "Projects/Atlas/Atlas-Migration-Log.md",
+          "title": "Atlas — Migration Log",
+          "score": 0.3,
+          "source": "dense",
+          "excerpt": "## 2024-02-19 — connection storm\n\nDual write doubled our connection count and the writers were talking to Postgres"
+        }
+      ],
+      "forbiddenHits": [],
+      "excerpt": {
+        "outcome": "n/a",
+        "line": null,
+        "detail": "top hit Reference/Databases/Sharding.md is not an expected note"
+      },
+      "metrics": {
+        "p1": 0,
+        "rr": 0,
+        "ndcg5": 0
+      }
+    }
+  ]
+}

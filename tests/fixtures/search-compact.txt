@@ -1,0 +1,8 @@
+1. Journal/2024-03-12.md — Tuesday, quiet (1.00)
+> ## How it got here There was no single moment. It accumulated. Somewhere around November I stopped being able to tell the difference between a hard problem and an easy one — everything arrived with t…
+2. Journal/2024-03-12.md — Tuesday, quiet (0.00)
+> …er I would not be picking it up again for a while. She did not look surprised, which told me more about how the last few months have looked from the outside than anything I could have worked out on m
+3. Reference/Databases/Postgres-Indexes.md — Postgres Indexes — Working Notes (0.00)
+> …works because it stores min/max per block range and physical order tracks logical order. It stops working the moment anything updates old rows, because the update writes the new tuple wherever there…
+4. Journal/2024-03-12.md — Tuesday, quiet (0.00)
+5. Projects/Atlas/Atlas-Migration-Log.md — Atlas — Migration Log (0.00)

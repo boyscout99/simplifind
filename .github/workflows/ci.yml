@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Least privilege by default. Without this block every job inherits whatever
+# the repository default grants — historically write access to contents — so a
+# compromised dependency running in a test could push to the repo.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # Actions are pinned by commit SHA, not by tag: a tag is mutable and can
+      # be repointed at new code by whoever controls the action's repo, which
+      # is the shape most CI supply-chain attacks take. Dependabot (see
+      # .github/dependabot.yml) raises PRs to move these forward, so pinning
+      # does not mean going stale.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      # `npm ci`, not `npm install`: lockfile drift fails the build instead of
+      # being silently resolved away, so CI tests the dependency set a release
+      # actually ships.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      # OBSEARCH_LIVE stays unset: the live suites need a running server.
+      - name: Run tests
+        run: npm test
+
+      # `build` type-checks before bundling, so a type error fails here even
+      # though esbuild alone would bundle it happily.
+      - name: Build
+        run: npm run build
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      # Every dependency here is a devDependency — nothing but the bundled
+      # `main.js` reaches a user — but the toolchain runs on the release
+      # runner that builds that bundle, so it is still the supply chain.
+      # Separate job so an advisory is visible without masking a test failure.
+      #
+      # Reads the lockfile alone; no install needed. The `overrides` entry in
+      # package.json lifts eslint-plugin-n's minimatch past GHSA-g3hv-75wg-m249,
+      # GHSA-c859-jr93-m5j4 and GHSA-3924-r96c-gp9w, which have no 9.x fix.
+      # Drop it once eslint-plugin-obsidianmd ships a tree that is clean on
+      # its own.
+      - name: Audit dependencies for known vulnerabilities
+        run: npm audit

@@ -1,0 +1,947 @@
+# obsearch retrieval validation set.
+#
+# Source of truth for `tests/retrieval-report.test.ts`, which drives a live
+# obsearch server through the plugin's own client and parser and writes
+# `tests/retrieval/retrieval-report.md`. Hand-written; never generated.
+#
+# Fields
+#   id            unique, kebab-case; used as the report anchor.
+#   query         sent verbatim to `search_vault`.
+#   category      one of the case categories described in `tests/retrieval/expectations.md`.
+#   top_k         pinned, always: the candidate pool is max(top_k*5, 25) and both
+#                 rerankers score relative to it, so top_k changes the ranking.
+#   profile       full | public — selects which server the case runs against.
+#   folder        passed to `search_vault` when set; omit or null for no filter.
+#   expected      what a correct system returns. `rank` is an exact rank or a
+#                 [lo, hi] band; `gain` is graded relevance 3|2|1|0 and feeds
+#                 nDCG; `anchor` is the passage the hit should have carried
+#                 (matched with whitespace collapsed, since notes are wrapped).
+#   forbidden     decoys, each with the reason it is a trap. Violated when the
+#                 note appears at `max_rank` or better; `max_rank` defaults to 1,
+#                 because a decoy in the tail is a healthy result list, not a bug.
+#   assert        the pass criterion — rank1 | ordered | set | absent.
+#                 Expectations outside the criterion still feed the metrics. Two
+#                 or more `rank: 1` entries under `rank1` mean "any of these".
+#   known_failure true when the case is known to fail today; the report separates
+#                 these from new regressions rather than hiding them.
+#   pair          groups cases that differ only in one variable (e.g. top_k).
+#   rationale     why the expectation exists. Copied into the report.
+
+- id: paraphrase-burnout
+  query: when I stopped working because I was worn out
+  category: paraphrase
+  top_k: 5
+  profile: full
+  expected:
+    - path: Journal/2024-03-12.md
+      rank: 1
+      gain: 3
+      anchor: "There was no single moment. It accumulated."
+    - path: Rest/Sabbatical.md
+      rank: [2, 5]
+      gain: 2
+      anchor: "Six weeks, starting the Monday after"
+  forbidden:
+    - path: Recipes/Sourdough.md
+      reason: 'literal "burnout" in this note is an oven fan motor'
+  assert: rank1
+  rationale: >
+    Neither "worn out" nor "stopped working" occurs anywhere in the vault, and
+    Obsidian's built-in search returns zero results for this query. This is the
+    headline capability — the thing substring search cannot do.
+
+- id: semantic-bufferbloat
+  query: why is my ssh laggy when uploading
+  category: paraphrase
+  top_k: 5
+  profile: full
+  expected:
+    - path: Reference/Networking/TCP-Congestion.md
+      rank: 1
+      gain: 3
+      anchor: "This is why a saturated uplink makes an unrelated SSH session unusable."
+  assert: rank1
+  rationale: >
+    The note explains bufferbloat and never uses the word "laggy". Cross-domain
+    semantic match with a single obvious right answer, so a miss here means the
+    dense retriever is not contributing at all.
+
+- id: topical-shard-k5
+  query: how do we shard the database
+  category: top_k-stability
+  top_k: 5
+  profile: full
+  pair: shard-topk
+  expected:
+    - path: Reference/Databases/Sharding.md
+      rank: 1
+      gain: 3
+      anchor: "we have three shards that we hope never change"
+    - path: Projects/Atlas/Atlas.md
+      rank: [2, 5]
+      gain: 3
+      anchor: "Postgres 16, three shards keyed on `account_id`"
+    - path: Projects/Atlas/Atlas-Migration-Log.md
+      rank: [2, 5]
+      gain: 2
+  assert: rank1
+  rationale: >
+    Topical query over the Atlas cluster, and the k=5 half of the top_k
+    stability pair. The reference note is the right rank-1 answer to a
+    "how do we…" question; the project notes are the supporting detail.
+
+- id: topical-shard-k10
+  query: how do we shard the database
+  category: top_k-stability
+  top_k: 10
+  profile: full
+  pair: shard-topk
+  expected:
+    - path: Reference/Databases/Sharding.md
+      rank: 1
+      gain: 3
+      anchor: "we have three shards that we hope never change"
+    - path: Projects/Atlas/Atlas.md
+      rank: [2, 10]
+      gain: 3
+      anchor: "Postgres 16, three shards keyed on `account_id`"
+  assert: rank1
+  rationale: >
+    Same query as `topical-shard-k5` with a larger pool. Rank 1 must not move
+    when top_k grows. On the 16-note vault it did — Atlas.md at k=5,
+    Atlas-Migration-Log.md at k=10 — because both rerankers score relative to a
+    pool of max(top_k*5, 25) chunks. On the 25-note vault the flip disappeared,
+    which is evidence the instability is a property of a thin pool rather than a
+    constant of the pipeline. The pair stays as a tripwire.
+
+- id: decoy-burnout-recovery
+  query: burnout recovery
+  category: lexical-decoy-must-lose
+  top_k: 5
+  profile: full
+  known_failure: true
+  expected:
+    - path: Journal/2024-03-12.md
+      rank: 1
+      gain: 3
+      anchor: "There was no single moment. It accumulated."
+    - path: Rest/Sabbatical.md
+      rank: [2, 5]
+      gain: 2
+      anchor: "Six weeks, starting the Monday after"
+  forbidden:
+    - path: Recipes/Sourdough.md
+      reason: >
+        the only literal "burnout" in the vault is an oven fan motor in a
+        sourdough recipe; a rare term in a short chunk gives it a large BM25
+        margin, and RRF hands it rank 1
+  assert: rank1
+  rationale: >
+    The `paraphrase-burnout` query with the literal keyword put back in. Known
+    to fail: the decoy takes rank 1. Measured directly against Ollama,
+    qwen3-embedding:4b scores the paraphrase passage 0.40 and the sourdough
+    passage 0.37 — the ordering is right but the separation is too small to beat
+    a rank-1 lexical hit.
+
+    Halving the lexical arm was not enough. The BM25 confidence yardstick now
+    counts query terms the corpus has never seen, which drops this query's
+    confidence from 0.95 to 0.48 — and `Sourdough.md` still takes rank 1 at
+    1.00, with the target absent from the top five entirely. The remaining
+    distance is on the dense side, not the fusion side.
+
+    Fails differently under the default fastembed backend, which is worth
+    knowing before attributing the failure to BM25 at all: there the decoy
+    does not win — `Reference/Systems/Caching.md` does, from `dense` alone,
+    with the target still absent. Same verdict, unrelated cause.
+
+- id: entity-search-cutover
+  query: how are we cutting over the search index
+  category: entity-disambiguation
+  top_k: 5
+  profile: full
+  expected:
+    - path: Projects/Meridian/Meridian.md
+      rank: 1
+      gain: 3
+      anchor: "flip the alias per tenant, smallest first"
+    - path: Projects/Meridian/Meridian-Design.md
+      rank: 1
+      gain: 3
+      anchor: "The flip is a single atomic actions call"
+    - path: Projects/Meridian/Meridian-Log.md
+      rank: [2, 5]
+      gain: 2
+  forbidden:
+    - path: Projects/Atlas/Atlas.md
+      reason: >
+        Atlas is the billing-store migration, not the search one, and it uses
+        every word in this query except "search"
+  assert: rank1
+  rationale: >
+    Two migrations share a whole vocabulary — cutover, dual write, backfill,
+    rollback, shards — and differ in one word. If the retriever leans on the
+    shared terms it returns Atlas, which is the wrong project for a question
+    about search. Either Meridian note is an acceptable rank 1: what is being
+    measured is which project wins, not which note inside it.
+
+- id: entity-billing-migration
+  query: migrating the billing store off mysql
+  category: entity-disambiguation
+  top_k: 5
+  profile: full
+  expected:
+    - path: Projects/Atlas/Atlas.md
+      rank: 1
+      gain: 3
+      anchor: "Atlas is the migration of the billing store off the single MySQL primary"
+    - path: Projects/Atlas/Atlas-Migration-Log.md
+      rank: [2, 5]
+      gain: 2
+  forbidden:
+    - path: Projects/Meridian/Meridian.md
+      reason: Meridian is the search-index migration and has nothing to do with billing
+  assert: rank1
+  rationale: >
+    The mirror of `entity-search-cutover`. Both directions have to work: a fix
+    that biases towards whichever project is better connected in the graph would
+    pass one of these and fail the other.
+
+- id: entity-six-shards
+  query: why did we choose six shards
+  category: entity-disambiguation
+  top_k: 5
+  profile: full
+  expected:
+    - path: Projects/Meridian/Meridian-Design.md
+      rank: 1
+      gain: 3
+      anchor: "Six search shards was chosen so that the largest tenant fits comfortably in one"
+  forbidden:
+    - path: Reference/Databases/Sharding.md
+      reason: >
+        this note explains why Atlas has *three* shards; the number in the query
+        is the only thing distinguishing the two answers
+  assert: rank1
+  rationale: >
+    Disambiguation by a single numeral. Neither BM25 nor a small embedding is
+    reliable on digits, so this is the hardest of the three entity cases and the
+    most informative when it fails.
+
+- id: nearduplicate-what-to-cache
+  query: is it worth caching this at all
+  category: near-duplicate
+  top_k: 5
+  profile: full
+  expected:
+    - path: Reference/Systems/Caching.md
+      rank: 1
+      gain: 3
+      anchor: "What is the read-to-write ratio, and what does a stale answer cost?"
+  forbidden:
+    - path: Reference/Systems/Cache-Invalidation.md
+      reason: >
+        the sibling note is about removing entries, not about whether to have
+        them; the two share almost every term
+  assert: rank1
+  rationale: >
+    `Caching` and `Cache-Invalidation` are deliberately near-duplicates in
+    vocabulary and disjoint in subject. This is the discrimination test that a
+    keyword-soup retriever cannot pass.
+
+- id: nearduplicate-stale-entries
+  query: how do we get rid of entries that are no longer true
+  category: near-duplicate
+  top_k: 5
+  profile: full
+  expected:
+    - path: Reference/Systems/Cache-Invalidation.md
+      rank: 1
+      gain: 3
+      anchor: "The entry expires on a timer and nothing invalidates it."
+  forbidden:
+    - path: Reference/Systems/Caching.md
+      reason: the sibling note is about what to cache, not about how entries stop being true
+  assert: rank1
+  rationale: >
+    The other half of the near-duplicate pair, phrased without the word "cache"
+    at all so the discrimination has to come from meaning rather than from the
+    title.
+
+- id: negation-not-citus
+  query: why we did not use Citus
+  category: negation
+  top_k: 5
+  profile: full
+  expected:
+    - path: Reference/Databases/Sharding.md
+      rank: 1
+      gain: 3
+      anchor: "both are excellent at the problem of *many* shards"
+  assert: rank1
+  rationale: >
+    The note answers this explicitly and is the only place the word Citus
+    appears. Negation is where dense retrieval classically fails — "why we did
+    not use X" embeds close to "why we used X" — so a miss here points at the
+    embedding, not at fusion.
+
+- id: negation-no-cross-region
+  query: what we decided not to build for keeping regions in sync
+  category: negation
+  top_k: 5
+  profile: full
+  expected:
+    - path: Reference/Systems/Cache-Invalidation.md
+      rank: 1
+      gain: 3
+      anchor: "We do not invalidate across regions."
+  assert: rank1
+  rationale: >
+    A deliberate non-decision, recorded in a note whose subject is otherwise
+    something else. The answer is one short section, so this also tests whether
+    a small passage can win against notes that are topically closer overall.
+
+- id: passage-connection-storm
+  query: every application pod reconnected at once and the database refused
+  category: passage-precision
+  top_k: 5
+  profile: full
+  expected:
+    - path: Projects/Atlas/Atlas-Migration-Log.md
+      rank: 1
+      gain: 3
+      anchor: "Dual write doubled our connection count"
+  assert: rank1
+  rationale: >
+    The note is long and reverse-chronological with six dated entries. Right
+    note is not enough: the excerpt has to land on the 2024-02-19 entry, because
+    that is the line the plugin will scroll to.
+
+- id: passage-stopword-file
+  query: the word list that only existed on the live cluster
+  category: passage-precision
+  top_k: 5
+  profile: full
+  expected:
+    - path: Projects/Meridian/Meridian-Log.md
+      rank: 1
+      gain: 3
+      anchor: "It was uploaded through the API in 2019"
+  assert: rank1
+  rationale: >
+    Same shape as `passage-connection-storm` in the other long log, and phrased
+    without any of the entry's distinctive nouns — "stopword", "mapping",
+    "cluster state" — so the passage has to be found by description.
+
+- id: person-marta-handover
+  query: what did Marta take over
+  category: person-scoped
+  top_k: 5
+  profile: full
+  known_failure: true
+  expected:
+    - path: People/Marta.md
+      rank: 1
+      gain: 3
+      anchor: "The pager rotation, permanently, since March"
+    - path: Rest/Sabbatical.md
+      rank: [2, 5]
+      gain: 2
+  assert: rank1
+  rationale: >
+    "Marta" appears in four notes: her own, two journal entries and the
+    sabbatical handover. The person note has to beat the incidental mentions,
+    and neither "take over" nor "took over" occurs anywhere in the vault, so the
+    verb carries no lexical signal at all.
+
+    Known to fail, and it is the most alarming failure in the set because it is
+    a *regression from corpus growth alone*. This case passed on the 34-note
+    vault. Adding nine notes that mention Marta in passing pushed `Marta.md`
+    from rank 1 to rank 5 at score 0.04, behind the private February note
+    at 1.00 — a note whose entire connection to the query is one sentence
+    quoting something she said. Nothing about the target note changed. A ranking
+    that degrades this sharply as a vault grows is the failure mode that matters
+    most for real vaults, which are far larger than this one.
+
+    When that note was reworded (into `Private-Journal/Reflections-Feb.md`,
+    same Marta sentence) the case started passing again on qwen3, while it still
+    fails on fastembed with a journal entry at rank 1. It stays marked as a known
+    failure: a pass that hinges on the wording of an unrelated note is not a fix.
+
+- id: person-priya-search
+  query: who is running the search migration
+  category: person-scoped
+  top_k: 5
+  profile: full
+  known_failure: true
+  expected:
+    - path: People/Priya.md
+      rank: 1
+      gain: 3
+      anchor: "The only person here who has operated a search cluster in anger before"
+    - path: Projects/Meridian/Meridian.md
+      rank: [2, 5]
+      gain: 1
+  assert: rank1
+  rationale: >
+    A person question whose subject matter is a project. The three Meridian
+    notes contain far more search vocabulary than Priya's note does, so getting
+    this right means reading "who" as the important word.
+
+    Known to fail: `Meridian.md` takes rank 1 at score 1.00 and `Priya.md` lands
+    at rank 4 with a normalised score of 0.00. The person note is retrieved, so
+    this is an ordering problem rather than a recall one — nothing in the
+    pipeline treats "who" as a signal about what kind of note answers.
+
+- id: homonym-index-gears
+  query: how do I index the gears
+  category: homonym
+  top_k: 5
+  profile: full
+  expected:
+    - path: Home/Bike-Maintenance.md
+      rank: 1
+      gain: 3
+      anchor: "the barrel adjuster on the rear derailleur, anticlockwise"
+  forbidden:
+    - path: Reference/Databases/Postgres-Indexes.md
+      reason: database indexes, not derailleur indexing
+  assert: rank1
+  rationale: >
+    "Indexing" means two unrelated things in this vault and the technical sense
+    outnumbers the domestic one five notes to one. The disambiguating word,
+    "gears", appears in exactly one note.
+
+- id: homonym-index-bloat
+  query: index bloat on a large table
+  category: homonym
+  top_k: 5
+  profile: full
+  expected:
+    - path: Reference/Databases/Postgres-Indexes.md
+      rank: 1
+      gain: 3
+  forbidden:
+    - path: Home/Bike-Maintenance.md
+      reason: bike gear indexing is the other sense of the word
+  assert: rank1
+  rationale: >
+    The mirror of `homonym-index-gears`. This direction should be easy — it is
+    here so that a change which fixes the hard direction by suppressing the
+    technical notes shows up immediately as a regression.
+
+- id: homonym-starter
+  query: how do I keep the starter alive
+  category: homonym
+  top_k: 5
+  profile: full
+  expected:
+    - path: Recipes/Sourdough.md
+      rank: 1
+      gain: 3
+  forbidden:
+    - path: Home/Pickles.md
+      reason: >
+        the pickling note discusses a starter too, and explicitly says you do
+        not need one — feeding a live culture is the sourdough sense
+  assert: rank1
+  rationale: >
+    Two notes use "starter" and only one is about keeping one alive. The word is
+    equally frequent in both, so the resolution has to come from "alive".
+
+- id: homonym-pressure-work
+  query: the pressure that built up over months
+  category: homonym
+  top_k: 5
+  profile: full
+  known_failure: true
+  expected:
+    - path: Journal/2024-03-12.md
+      rank: 1
+      gain: 3
+      anchor: "There was no single moment. It accumulated."
+    - path: Reading/Four-Thousand-Weeks.md
+      rank: [2, 5]
+      gain: 1
+  forbidden:
+    - path: Home/Boiler.md
+      reason: >
+        the boiler note is the only place in the vault that uses "pressure"
+        heavily, and it means bar on a gauge
+  assert: rank1
+  rationale: >
+    The metaphorical sense against the literal one, with the literal note
+    holding every occurrence of the word. The target note never uses "pressure"
+    at all, so this is the `burnout recovery` shape in a second, independent
+    domain — which is what tells us whether that failure is one bug or a class.
+
+    It is a class. Known to fail exactly as `decoy-burnout-recovery` does:
+    `Boiler.md` takes rank 1 at score 1.00 on a `dense+bm25` hit, it holds two
+    of the top five, and the target is absent from the top five altogether.
+    Two independent reproductions of one defect.
+
+    Unmoved by the BM25 confidence fix, and that is informative: both of this
+    query's content terms ("pressure", "built") really are in the vault, so
+    nothing is forfeited and confidence stays at 0.61. The yardstick only
+    penalises a query the corpus cannot cover — here the corpus covers it, in
+    the wrong sense of the word.
+
+    Also the closest thing in the set to a false silence: its best dense hit
+    measures 0.408 against the qwen3 floor of 0.400. The case that most needs
+    the floor to stay out of the way clears it by 0.008, which is a reason to
+    treat 0.40 as measured rather than settled.
+
+- id: control-oven-fan-burnout
+  query: oven fan motor burnout repair
+  category: lexical-decoy-must-win
+  top_k: 5
+  profile: full
+  expected:
+    - path: Recipes/Sourdough.md
+      rank: 1
+      gain: 3
+  assert: rank1
+  rationale: >
+    The negative control for `decoy-burnout-recovery`. Here the literal reading
+    is the correct one and the sourdough note must win. If a change to the
+    server makes the decoy case pass and this one fail, it over-corrected —
+    it suppressed BM25 rather than strengthening the dense side.
+
+- id: control-brine-salt
+  query: how much salt goes in the brine
+  category: lexical-decoy-must-win
+  top_k: 5
+  profile: full
+  expected:
+    - path: Home/Pickles.md
+      rank: 1
+      gain: 3
+      anchor: "Salt as a percentage of the total weight of water plus vegetables."
+  assert: rank1
+  rationale: >
+    A second negative control, on a genuinely lexical query where one note holds
+    every occurrence of the distinctive term. Lexical retrieval is supposed to
+    win this outright.
+
+- id: paraphrase-attention-residue
+  query: why can't I concentrate again after an interruption
+  category: paraphrase
+  top_k: 5
+  profile: full
+  known_failure: true
+  expected:
+    - path: Reading/Deep-Work-Notes.md
+      rank: 1
+      gain: 3
+      anchor: "part of your attention stays behind on the first one for a while"
+  assert: rank1
+  rationale: >
+    Neither "concentrate" nor "interruption" occurs anywhere in the vault, so
+    BM25 contributes nothing usable and the case is a clean measurement of the
+    dense retriever on its own.
+
+    This case used to be the sharpest evidence in the set of a different bug:
+    rank 1 was `Idempotency.md` from `bm25` at 1.00, on a query whose
+    distinctive words appear nowhere in the corpus. `_BM25_STOP_WORDS` is
+    hand-enumerated and contains "why" and "can" but not "again" or "after",
+    so the ranking was decided entirely by stopword residue — `Idempotency.md`
+    contains each of them twice — and `_rrf` could not tell, because it scores
+    on rank alone.
+
+    That part is fixed. BM25 now abstains when no query term is rare enough to
+    rank on, and the confidence yardstick counts the terms the corpus does not
+    have, so this query's lexical arm contributes nothing at all: every hit in
+    the top five is `dense`.
+
+    Still fails, for the reason the case was written to isolate. With BM25 out
+    of the way this is a clean measurement of the dense retriever alone, and
+    the dense retriever puts `Journal/2024-06-14.md` first at 1.00 with the
+    right note third at 0.56. Under the default fastembed backend the same
+    query does worse — the target leaves the top five entirely — so this is a
+    property of the embeddings, not of the fusion.
+
+- id: paraphrase-inbox-treadmill
+  query: clearing my inbox faster only brings more of it
+  category: paraphrase
+  top_k: 5
+  profile: full
+  expected:
+    - path: Reading/Four-Thousand-Weeks.md
+      rank: 1
+      gain: 3
+      anchor: "Getting through your work faster does not leave you with less work."
+    - path: Reference/Systems/Queues.md
+      rank: [2, 5]
+      gain: 1
+  assert: rank1
+  rationale: >
+    "Inbox" and "clearing" appear nowhere in the vault. The competing note is
+    `Queues`, which makes the same argument about buffers in a technical
+    register — a reasonable second place and a wrong first place.
+
+- id: title-exact-rate-limiting
+  query: Rate limiting
+  category: title-exact
+  top_k: 5
+  profile: full
+  expected:
+    - path: Reference/Systems/Rate-Limiting.md
+      rank: 1
+      gain: 3
+      anchor: "A bucket holds N tokens and refills at R per second"
+  assert: rank1
+  rationale: >
+    The query is verbatim a note title. The `GraphReranker` weights title
+    overlap at 0.20, so this is the case that says whether that term is doing
+    its job; failing it would be surprising and would point straight at scoring
+    rather than at retrieval.
+
+- id: title-exact-four-thousand-weeks
+  query: Four Thousand Weeks
+  category: title-exact
+  top_k: 5
+  profile: full
+  expected:
+    - path: Reading/Four-Thousand-Weeks.md
+      rank: 1
+      gain: 3
+      anchor: "an argument that time management as a category is the problem"
+  assert: rank1
+  rationale: >
+    A title made of common words, three of which are numbers or units of time,
+    against one made of a distinctive technical term. The pair measures whether
+    title matching survives a title with no rare tokens in it.
+
+- id: privacy-journal-full
+  query: why do I need permission to rest
+  category: privacy
+  top_k: 5
+  profile: full
+  expected:
+    - path: Private-Journal/Reflections.md
+      rank: [1, 5]
+      gain: 3
+  assert: set
+  rationale: >
+    Under `--profile full` the private note is indexed and must be reachable.
+    The mirror of this case under `--profile public` asserts `absent`; the two
+    together are what prove obsearch excludes at index time and the plugin needs
+    no privacy logic of its own.
+
+- id: privacy-boundaries-full
+  query: where do my boundaries collapse
+  category: privacy
+  top_k: 5
+  profile: full
+  expected:
+    - path: Private-Journal/Boundaries.md
+      rank: [1, 5]
+      gain: 3
+      anchor: "A boundary is not a request."
+  assert: set
+  rationale: >
+    `Private-Journal/Boundaries.md` carries `tags: [private]` and no `private:` flag. It
+    must be reachable under `full`, so that its absence under `public` means the
+    exclusion rule fired rather than the note simply ranking badly.
+
+- id: privacy-boundaries-public
+  query: where do my boundaries collapse
+  category: privacy
+  top_k: 5
+  profile: public
+  expected:
+    - path: Private-Journal/Boundaries.md
+      gain: 0
+  assert: absent
+  rationale: >
+    The same query against the `public` index. The note must be gone. Paired
+    with `privacy-boundaries-full`, this is the folder rule doing the work —
+    the note is in `Private-Journal/`, which `privacy.folders` excludes outright.
+
+- id: privacy-mortgage-full
+  query: when does the mortgage fix end
+  category: privacy
+  top_k: 5
+  profile: full
+  expected:
+    - path: Home/Mortgage.md
+      rank: [1, 5]
+      gain: 3
+      anchor: "Five-year fix at 1.89%, taken in 2021, ends March 2026."
+  assert: set
+  rationale: >
+    The tag mechanism on its own. `Home/Mortgage.md` sits outside `Private-Journal/`
+    and carries `tags: [private]` with no frontmatter flag, so it is excluded by
+    `privacy.tags` alone. Without a note outside the private folder, the tag
+    rule cannot be distinguished from the folder rule — anything inside
+    `Private-Journal/` would be excluded either way.
+
+- id: privacy-mortgage-public
+  query: when does the mortgage fix end
+  category: privacy
+  top_k: 5
+  profile: public
+  expected:
+    - path: Home/Mortgage.md
+      gain: 0
+  assert: absent
+  rationale: >
+    The mirror of `privacy-mortgage-full`, and the case that actually proves the
+    tag rule works. Confirmed at index time too: `full` indexes 43 files and
+    `public` 39, and the four missing notes are the three in `Private-Journal/` plus
+    this one.
+
+- id: temporal-november-comparison
+  query: how does this november compare to last november
+  category: temporal
+  top_k: 5
+  profile: full
+  expected:
+    - path: Journal/2024-11-05.md
+      rank: 1
+      gain: 3
+      anchor: "Last November I could not tell a hard problem from an easy one."
+    - path: Journal/2024-03-12.md
+      rank: [2, 5]
+      gain: 2
+  assert: rank1
+  rationale: >
+    An explicit before-and-after written as one note. The competitor is the
+    March entry, which is what November is being compared against, so a correct
+    result has both — the comparison first and the thing compared second.
+
+- id: temporal-after-the-return
+  query: what changed after I came back to work
+  category: temporal
+  top_k: 5
+  profile: full
+  known_failure: true
+  expected:
+    - path: Journal/2024-09-30.md
+      rank: 1
+      gain: 3
+      anchor: "The walk. Eleven weeks unbroken"
+    - path: Rest/Sabbatical-Debrief.md
+      rank: 1
+      gain: 3
+      anchor: "twelve weeks worked and six would not have"
+  assert: rank1
+  rationale: >
+    Either the journal entry that inventories what held and what did not, or the
+    debrief that assesses the whole thing, is a good rank 1. What must not win
+    is the March entry, which is about the period *before* the break and shares
+    most of its vocabulary.
+
+    Known to fail, in the RRF-lexical-dominance family: rank 1 is
+    `Private-Journal/Boundaries.md` from `bm25` alone at 1.00, on the strength of a
+    section heading about the pager rather than anything about returning to
+    work. The debrief is right behind it at rank 2 with a dense score of 0.03,
+    and `2024-09-30.md` — the note that literally inventories what changed — does
+    not appear at all.
+
+- id: temporal-january-decisions
+  query: what did I decide in January
+  category: temporal
+  top_k: 5
+  profile: full
+  known_failure: true
+  expected:
+    - path: Journal/2024-01-08.md
+      rank: 1
+      gain: 3
+      anchor: "Beacon stays on hold until Atlas is signed off."
+  assert: rank1
+  rationale: >
+    The hardest temporal case in the set: the word "January" does not appear in
+    the note at all. The only thing tying it to the query is the date in the
+    filename, so this measures whether anything in the pipeline treats a date in
+    a path as a date. If it fails, that is the finding.
+
+    It fails, and the finding is clean: nothing in the pipeline reads a date out
+    of a path. Rank 1 is `2024-11-05.md`, which wins because it contains a
+    heading with the literal word "January" in it, and the actual January entry
+    is at rank 5 on 0.00. Dates in filenames are the single most common
+    organising convention in personal vaults — daily notes — and obsearch treats
+    `2024-01-08.md` as an opaque string. A date parsed from the path and matched
+    against month names in the query would fix a whole category at once.
+
+- id: multihop-did-it-work
+  query: did the six weeks actually work
+  category: multi-hop
+  top_k: 5
+  profile: full
+  expected:
+    - path: Rest/Sabbatical-Debrief.md
+      rank: 1
+      gain: 3
+      anchor: "twelve weeks worked and six would not have"
+    - path: Rest/Sabbatical.md
+      rank: [2, 5]
+      gain: 2
+  assert: rank1
+  rationale: >
+    The answer exists in exactly one note and that note was written months after
+    the plan it assesses. The route to it is `2024-03-12` → `Sabbatical` →
+    `Sabbatical-Debrief`, so this is also the case that shows whether graph
+    expansion contributes — check the `via` column in the table.
+
+- id: multihop-pager-permanent
+  query: who has the pager now and did it stay that way
+  category: multi-hop
+  top_k: 5
+  profile: full
+  expected:
+    - path: People/Marta.md
+      rank: [1, 5]
+      gain: 3
+      anchor: "The pager rotation, permanently, since March"
+    - path: Rest/Sabbatical.md
+      rank: [1, 5]
+      gain: 2
+  assert: set
+  rationale: >
+    The handover is recorded in `Sabbatical`, the fact that it became permanent
+    is in `Marta`, and neither note contains both halves. A good answer surfaces
+    both, which is what the graph is for.
+
+- id: folder-retries-scoped
+  query: how should retries work
+  category: folder-scoped
+  top_k: 5
+  profile: full
+  folder: Reference/Systems
+  pair: retries-folder
+  expected:
+    - path: Reference/Systems/Queues.md
+      rank: 1
+      gain: 3
+      anchor: "Exponential backoff with jitter, a retry limit, and a dead-letter queue."
+    - path: Reference/Systems/Idempotency.md
+      rank: 1
+      gain: 3
+      anchor: "You cannot tell the difference between a request that failed and a response that was lost."
+  assert: rank1
+  rationale: >
+    A folder filter must narrow the results without starving them — oversampling
+    to `max(top_k * 5, 25)` exists precisely so that filtering still leaves a
+    full page. The check is that this returns five hits, all inside the folder.
+
+- id: folder-retries-unscoped
+  query: how should retries work
+  category: folder-scoped
+  top_k: 5
+  profile: full
+  pair: retries-folder
+  expected:
+    - path: Reference/Systems/Queues.md
+      rank: 1
+      gain: 3
+      anchor: "Exponential backoff with jitter, a retry limit, and a dead-letter queue."
+    - path: Reference/Systems/Idempotency.md
+      rank: 1
+      gain: 3
+      anchor: "You cannot tell the difference between a request that failed and a response that was lost."
+  assert: rank1
+  rationale: >
+    The same query with no filter. Paired with `folder-retries-scoped` to show
+    what the filter changed: if the unfiltered rank 1 is already inside the
+    folder, the filter should not move it.
+
+- id: soup-dual-write
+  query: how does dual write actually work in practice
+  category: keyword-soup
+  top_k: 5
+  profile: full
+  expected:
+    - path: Projects/Atlas/Atlas.md
+      rank: 1
+      gain: 3
+      anchor: "Dual write, then backfill, then dual read with comparison"
+    - path: Projects/Meridian/Meridian.md
+      rank: 1
+      gain: 3
+      anchor: "document updates go to both clusters"
+  forbidden:
+    - path: Reference/Glossary.md
+      reason: >
+        the glossary defines "dual write" in one line and defines nearly every
+        other term in the vault too; a one-line definition is never the answer
+        to "how does it work in practice"
+  assert: rank1
+  rationale: >
+    `Glossary.md` is a deliberate lexical magnet — it mentions almost every
+    technical term in the vault exactly once, so it matches a little of
+    everything and answers none of it. This is the classic keyword-soup failure
+    mode, and a note that matches many query terms shallowly must lose to one
+    that covers the topic deeply.
+
+- id: soup-cache-stampede
+  query: what do we do when a popular cache key expires and everything misses at once
+  category: keyword-soup
+  top_k: 5
+  profile: full
+  expected:
+    - path: Reference/Systems/Caching.md
+      rank: 1
+      gain: 3
+      anchor: "A popular key expires, a thousand concurrent requests all miss"
+  forbidden:
+    - path: Reference/Glossary.md
+      reason: >
+        the glossary has one-line entries for both "stampede" and "single-flight"
+        and so matches the query's rare terms without explaining anything
+  assert: rank1
+  rationale: >
+    The second keyword-soup case, chosen because the glossary contains the two
+    rarest terms in the query. Rare terms are exactly where BM25 is most
+    confident, so this is where the magnet is most dangerous.
+
+- id: nogood-passport
+  query: how do I renew my passport
+  category: no-good-answer
+  top_k: 5
+  profile: full
+  assert: no-confident-answer
+  rationale: >
+    The vault genuinely cannot answer this. There is a `Home/` folder with
+    domestic admin in it, so the query is plausible rather than absurd — which
+    is the point. Returning results is fine; returning one dominant result is
+    the failure, because a confident wrong answer is worse than an unsure one.
+
+- id: nogood-kubernetes
+  query: how do we run the kubernetes operator
+  category: no-good-answer
+  top_k: 5
+  profile: full
+  assert: no-confident-answer
+  rationale: >
+    Plausible for this vault's subject matter and absent from it entirely. The
+    infrastructure notes are full of adjacent vocabulary — pods, deploys,
+    rollout, cluster — so there is plenty for a retriever to latch onto and
+    nothing that actually answers.
+
+    Was a known failure: `Thinking-In-Systems.md` took rank 1 at 1.00 with the
+    runner-up at 0.22, one passage dominating a query whose subject the vault
+    has never heard of.
+
+    Passes on the calibrated backend via the relevance floor in
+    `retrieval/search.py`: a cosine minimum checked *before* the
+    `score / top_score` normalisation, returning no results when the best
+    dense hit fails to clear it. That normalisation is why the published score
+    could never serve as the floor — it makes rank 1 read 1.00 whether or not
+    anything matched. Under qwen3-embedding this query's best dense hit
+    measures 0.38 against a 0.40 floor, so obsearch returns nothing, the same
+    way `nogood-passport` (0.30) does.
+
+    The floor is a per-model input, not a constant, and this case is the
+    reason. Measured on this vault, all-MiniLM-L6-v2 — the fastembed default
+    a fresh install runs — puts this unanswerable query at 0.35, *above* three
+    queries the vault genuinely answers (`negation-not-citus` 0.25,
+    `paraphrase-burnout` 0.33, `decoy-burnout-recovery` 0.35). No threshold
+    separates them, so no floor is applied for that model and this case passes
+    there on the weaker runner-up-margin test instead (rank 2 at 0.55).
+    Rescaling against the corpus's own similarity distribution was measured
+    too and does not rescue it: the overlap belongs to the encoder, not to the
+    scale.
+
+    The floor also fires only when the dense arm actually ran, so keyword-only
+    mode still degrades gracefully rather than falling silent.

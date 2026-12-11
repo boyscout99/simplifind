@@ -1,0 +1,36 @@
+version: 2
+
+updates:
+  # Every npm dependency is a devDependency: none of it ships to users except
+  # what esbuild bundles into main.js. It is still the toolchain that builds
+  # that bundle on the release runner. Weekly, grouped, so the noise stays
+  # proportionate to a one-maintainer project.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      npm-dependencies:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    # Majors arrive as their own PR: TypeScript, ESLint and the Obsidian lint
+    # plugin all break config or types across majors, so each one is a
+    # decision to test, not a routine bump.
+    open-pull-requests-limit: 5
+    ignore:
+      # typescript-eslint 8.x peers on `typescript >=4.8.4 <6.1.0`, so a
+      # TypeScript major past that fails `npm ci` with ERESOLVE before
+      # anything runs. Remove this once typescript-eslint widens its peer range
+      # (`npm view typescript-eslint peerDependencies`).
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+
+  # CI actions are pinned by SHA, which is only safe if something moves them
+  # forward — that something is this.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns: ["*"]

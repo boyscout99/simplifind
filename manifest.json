@@ -1,0 +1,10 @@
+{
+  "id": "simplifind",
+  "name": "Simplifind",
+  "version": "0.1.0",
+  "minAppVersion": "1.11.4",
+  "description": "Search your vault by meaning and keyword, and see related notes, using a local obsearch server.",
+  "author": "Tommaso Praturlon",
+  "authorUrl": "https://github.com/boyscout99",
+  "isDesktopOnly": true
+}

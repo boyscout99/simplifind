@@ -1,0 +1,18 @@
+# Config for the simplifind test vault under the *default* embedding
+# backend. Identical to ../../ollama/obsearch/config.toml except
+# for [embeddings]: this one is what a fresh install actually runs.
+#
+# Used via XDG_CONFIG_HOME, and paired with an XDG_DATA_HOME override so the
+# MiniLM vectors live beside — not on top of — the qwen3 ones.
+
+[vault]
+name = "test-vault"
+ignore_patterns = [".git", ".obsidian", ".trash", ".gitignore"]
+
+[privacy]
+folders = ["Private-Journal"]
+tags = ["private"]
+frontmatter_flag = "private"
+
+[embeddings]
+backend = "fastembed"
