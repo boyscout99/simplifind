@@ -12,7 +12,12 @@
 
 import { FileSystemAdapter, Notice, Plugin, WorkspaceLeaf, apiVersion, setIcon } from "obsidian";
 
-import { confirm, confirmInstallUv, confirmSpawn as askToSpawn } from "./confirm-modal";
+import {
+  confirm,
+  confirmInstallUv,
+  confirmOtherPort,
+  confirmSpawn as askToSpawn,
+} from "./confirm-modal";
 import { DebugLog, tildify } from "./debug-log";
 import { isLoopbackHost } from "./endpoint";
 import { IndexFreshness } from "./freshness";
@@ -23,10 +28,13 @@ import { RELATED_VIEW_TYPE, RelatedView } from "./related-view";
 import { SearchModal } from "./search-modal";
 import { ProgramNotFound } from "./resolve-program";
 import {
+  PortInUse,
   ServerProcess,
+  findFreePort,
   migrateServerCommand,
   serveTarget,
   type ServerState,
+  withPort,
 } from "./server-process";
 import { DEFAULT_SETTINGS, ObsearchSettingTab, type ObsearchSettings } from "./settings";
 import { TOKEN_SECRET_ID, getOrCreateToken } from "./token";
@@ -239,8 +247,14 @@ export default class ObsearchPlugin extends Plugin {
     return true;
   }
 
-  /** Launch `obsearch serve` for this vault, reporting the outcome as a Notice either way. */
-  async startServer(): Promise<void> {
+  /**
+   * Launch `obsearch serve` for this vault, reporting the outcome as a Notice either way.
+   *
+   * @param offerPort Whether a taken port may be answered with the offer of a
+   *   free one. Off for the retry that offer makes, so a port lost in the race
+   *   between finding it and binding it is reported, not offered again forever.
+   */
+  async startServer(offerPort = true): Promise<void> {
     this.log.info("plugin", "start server requested");
     try {
       const outcome = await this.server.start(
@@ -260,11 +274,41 @@ export default class ObsearchPlugin extends Plugin {
         await this.explainMissingProgram(error.program);
         return;
       }
+      if (error instanceof PortInUse && offerPort) {
+        this.log.warn("plugin", `start server: port ${error.port} in use`);
+        await this.offerOtherPort(error);
+        return;
+      }
       this.log.error("plugin", `start server failed: ${(error as Error).message}`);
       new Notice(`obsearch: ${(error as Error).message}`, 10_000);
       return;
     }
     if (this.server.getState() === "running") await this.offerFirstIndex();
+  }
+
+  /**
+   * Offer a free port when the endpoint's is taken, and start there if accepted.
+   *
+   * The endpoint is saved like a typed one, so the client, the vault guard and
+   * the index snapshot all follow it, and the next start uses it too.
+   */
+  private async offerOtherPort(error: PortInUse): Promise<void> {
+    const port = await findFreePort(error.host, error.port);
+    if (port === null) {
+      new Notice(`obsearch: ${error.message}`, 10_000);
+      return;
+    }
+    const endpoint = withPort(this.settings.endpoint, port);
+    const detail = error.detail.trim();
+    if (!(await confirmOtherPort(this.app, error.port, endpoint, port, detail))) {
+      this.log.info("plugin", `declined moving to port ${port}`);
+      new Notice(`obsearch: ${error.message}`, 10_000);
+      return;
+    }
+    this.log.info("plugin", `endpoint moved from port ${error.port} to ${port}`);
+    this.settings.endpoint = endpoint;
+    await this.saveSettings();
+    await this.startServer(false);
   }
 
   /** uv gets a guided install; any other program, a pointer to the setting. */

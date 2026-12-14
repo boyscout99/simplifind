@@ -18,28 +18,16 @@ import { requestUrl } from "obsidian";
 
 import { noLog, redactArgs, type LogFn } from "./debug-log";
 import { validateEndpoint } from "./endpoint";
+import { ObsearchEndpointOccupied, ObsearchUnreachable } from "./errors";
 import { ObsearchUnauthorized } from "./token";
 
-export { ObsearchUnauthorized };
+export { ObsearchEndpointOccupied, ObsearchUnauthorized, ObsearchUnreachable };
 
 const PROTOCOL_VERSION = "2025-06-18";
 const CLIENT_NAME = "obsearch-obsidian";
 /** Injected at build time from package.json (esbuild/vitest `define`). */
 declare const __PLUGIN_VERSION__: string;
 const CLIENT_VERSION = __PLUGIN_VERSION__;
-
-/** Thrown when obsearch cannot be reached, so the UI can name the endpoint. */
-export class ObsearchUnreachable extends Error {
-  constructor(
-    readonly endpoint: string,
-    readonly cause?: unknown,
-  ) {
-    super(
-      `Can't reach obsearch at ${endpoint} — is 'obsearch serve --transport http' running?`,
-    );
-    this.name = "ObsearchUnreachable";
-  }
-}
 
 /** Thrown when the server is reachable but the tool call itself failed. */
 export class ObsearchToolError extends Error {
@@ -322,7 +310,14 @@ export class ObsearchClient {
     if (response.status === 401 || response.status === 403) {
       throw new ObsearchUnauthorized(this.endpoint);
     }
-    if (response.status === 404 || response.status === 400) throw new SessionStale();
+    if (response.status === 404 || response.status === 400) {
+      // Without a session there is nothing to have gone stale: whatever is
+      // listening does not speak MCP at this path. Retrying cannot help.
+      if (body.method === "initialize") {
+        throw new ObsearchEndpointOccupied(this.endpoint, response.status);
+      }
+      throw new SessionStale();
+    }
     if (response.status < 200 || response.status >= 300) {
       throw new ObsearchUnreachable(
         this.endpoint,

@@ -4,10 +4,16 @@ import { join } from "path";
 
 import { describe, expect, it } from "vitest";
 
+import { ObsearchEndpointOccupied } from "../src/errors";
 import { ProgramNotFound } from "../src/resolve-program";
+import { createServer } from "net";
+
 import {
   DEFAULT_SERVER_COMMAND,
+  PortInUse,
   ServerProcess,
+  canListen,
+  findFreePort,
   expandHome,
   migrateServerCommand,
   readyDeadline,
@@ -15,6 +21,7 @@ import {
   serveEnv,
   serveTarget,
   splitCommand,
+  withPort,
 } from "../src/server-process";
 import { ObsearchUnauthorized } from "../src/token";
 
@@ -351,6 +358,53 @@ describe("ServerProcess", () => {
     );
   });
 
+  it("recognises Windows' wording for a port conflict, and shows the error line", async () => {
+    // WSAEADDRINUSE, as uvicorn reports it on Windows — followed by three lines
+    // of orderly shutdown that used to be all the message showed.
+    const script = join(mkdtempSync(join(tmpdir(), "obsearch-")), "fake-server");
+    writeFileSync(
+      script,
+      "#!/bin/sh\n" +
+        "echo \"ERROR:    [Errno 10048] error while attempting to bind on address ('127.0.0.1', 9010): " +
+        "[winerror 10048] only one usage of each socket address (protocol/network address/port) " +
+        "is normally permitted\" >&2\n" +
+        "echo 'INFO:     Waiting for application shutdown.' >&2\n" +
+        "echo 'INFO:     Application shutdown complete.' >&2\n" +
+        "exit 3\n",
+    );
+    chmodSync(script, 0o755);
+
+    const server = new ServerProcess(unreachable, () => {}, async () => true);
+
+    const failure = server.start(script, tmpdir(), LOOPBACK, "full");
+    await expect(failure).rejects.toBeInstanceOf(PortInUse);
+    await expect(failure).rejects.toThrow(/Port 9010 is already in use/);
+    await expect(failure).rejects.toThrow(/Errno 10048/);
+    await expect(failure).rejects.not.toThrow(/shutdown complete/);
+  });
+
+  it("refuses to spawn when another program answers on the port", async () => {
+    // Something answered HTTP 404 to `initialize`: not obsearch, and not down.
+    // A spawn there can only fail to bind, so it is not attempted.
+    let asked = 0;
+    const server = new ServerProcess(
+      async () => {
+        throw new ObsearchEndpointOccupied(LOOPBACK, 404);
+      },
+      () => {},
+      async () => {
+        asked += 1;
+        return true;
+      },
+    );
+
+    const failure = server.start("/bin/echo", tmpdir(), LOOPBACK, "full");
+    await expect(failure).rejects.toBeInstanceOf(PortInUse);
+    await expect(failure).rejects.toMatchObject({ host: "127.0.0.1", port: 9010 });
+    expect(asked).toBe(0);
+    expect(server.getState()).toBe("stopped");
+  });
+
   it("reports a path it could not launch instead of waiting out the timeout", async () => {
     // ENOENT arrives as an async 'error' event, never as a throw from `spawn`,
     // so without handling it this case used to look like a slow boot and spend
@@ -538,5 +592,45 @@ describe("default server command", () => {
     expect(migrateServerCommand("uvx --from ~/dist/obsearch.whl obsearch")).toBe(
       "uvx --from ~/dist/obsearch.whl obsearch",
     );
+  });
+});
+
+describe("withPort", () => {
+  it("changes only the port", () => {
+    expect(withPort("http://127.0.0.1:9000/mcp", 9001)).toBe("http://127.0.0.1:9001/mcp");
+    expect(withPort("http://localhost:9000/mcp/", 9123)).toBe("http://localhost:9123/mcp/");
+  });
+});
+
+describe("findFreePort", () => {
+  it("takes the first free neighbour of the taken port", async () => {
+    const busy = new Set([9001, 9002]);
+    const tried: number[] = [];
+    const port = await findFreePort("127.0.0.1", 9000, async (_host, candidate) => {
+      tried.push(candidate);
+      return !busy.has(candidate);
+    });
+    expect(port).toBe(9003);
+    expect(tried).toEqual([9001, 9002, 9003]);
+  });
+
+  it("lets the OS choose when every neighbour is taken", async () => {
+    const port = await findFreePort("127.0.0.1", 9000, async () => false);
+    expect(port).toBeGreaterThan(0);
+    expect(await canListen("127.0.0.1", port!)).toBe(true);
+  });
+
+  it("sees a port a real listener holds as taken", async () => {
+    const holder = createServer();
+    await new Promise<void>((resolve) => holder.listen({ host: "127.0.0.1", port: 0 }, resolve));
+    const address = holder.address();
+    const held = address && typeof address === "object" ? address.port : 0;
+    try {
+      expect(await canListen("127.0.0.1", held)).toBe(false);
+      const port = await findFreePort("127.0.0.1", held - 1);
+      expect(port).not.toBe(held);
+    } finally {
+      await new Promise((resolve) => holder.close(resolve));
+    }
   });
 });

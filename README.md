@@ -282,8 +282,13 @@ the Verbose level in the developer console and look for `[obsearch server]`.
 
 **"Port … is already in use"**
 Something other than obsearch is listening on the endpoint's port, such as a
-stale process or a server started on a different transport. Stop it, or point
-the **MCP endpoint** at a different port.
+stale process or a server started on a different transport. **Start server**
+then offers the nearest free port: accept, and the plugin saves it as the
+**MCP endpoint** and starts obsearch there. Other MCP clients (Claude Code,
+Claude Desktop) configured for the old port need the new endpoint too; the
+dialog has a copy button for it. Or decline, and stop the other program
+instead. To see what holds the port: `netstat -ano | findstr :9000` on
+Windows, `lsof -i :9000` on macOS and Linux.
 
 **"…rejected this plugin's access token"**
 The server was started with a different `OBSEARCH_TOKEN`, often one left over
