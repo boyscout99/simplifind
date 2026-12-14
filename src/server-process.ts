@@ -13,10 +13,12 @@
  */
 
 import { spawn, type ChildProcess } from "child_process";
+import { createServer } from "net";
 import { homedir } from "os";
 
 import { noLog, type LogFn } from "./debug-log";
 import { isLoopbackHost } from "./endpoint";
+import { ObsearchEndpointOccupied } from "./errors";
 import { ProgramNotFound, resolveOnHost } from "./resolve-program";
 import { ObsearchUnauthorized, TOKEN_ENV_VAR } from "./token";
 
@@ -129,6 +131,74 @@ export function serveTarget(endpoint: string): ServeTarget | null {
   }
 }
 
+/**
+ * The endpoint's port is held by something that is not this vault's obsearch.
+ *
+ * A class of its own, not a message to match on, so the plugin can offer the
+ * one fix that works — another port — instead of only reporting the conflict.
+ * `detail` is the server's own line, when the conflict surfaced as a failed bind.
+ */
+export class PortInUse extends Error {
+  constructor(
+    readonly host: string,
+    readonly port: number,
+    readonly detail = "",
+  ) {
+    super(
+      `Port ${port} is already in use by another program, so obsearch cannot listen ` +
+        `there. Stop that program, or change the endpoint's port in settings.${detail}`,
+    );
+    this.name = "PortInUse";
+  }
+}
+
+/** The endpoint with only its port changed — path, scheme and host kept as written. */
+export function withPort(endpoint: string, port: number): string {
+  const url = new URL(endpoint);
+  url.port = String(port);
+  return url.toString();
+}
+
+/** Resolves true if a listener can be opened on `host:port` right now. */
+export function canListen(host: string, port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const probe = createServer();
+    probe.once("error", () => resolve(false));
+    probe.listen({ host, port, exclusive: true }, () => {
+      probe.close(() => resolve(true));
+    });
+  });
+}
+
+/** How far past the taken port to look before letting the OS choose. */
+const PORT_SEARCH_SPAN = 20;
+
+/**
+ * A port obsearch can listen on, near the taken one so it is easy to recognise.
+ *
+ * Only a snapshot: something may take it before obsearch binds. That race ends
+ * in the same {@link PortInUse} this search answers, so it stays visible.
+ */
+export async function findFreePort(
+  host: string,
+  taken: number,
+  listenable: (host: string, port: number) => Promise<boolean> = canListen,
+): Promise<number | null> {
+  for (let port = taken + 1; port <= Math.min(taken + PORT_SEARCH_SPAN, 65535); port++) {
+    if (await listenable(host, port)) return port;
+  }
+  // Every neighbour is busy: ask the OS for any free port, then let it go.
+  return new Promise((resolve) => {
+    const probe = createServer();
+    probe.once("error", () => resolve(null));
+    probe.listen({ host, port: 0, exclusive: true }, () => {
+      const address = probe.address();
+      const port = address && typeof address === "object" ? address.port : null;
+      probe.close(() => resolve(port));
+    });
+  });
+}
+
 /** The two values obsearch's `--profile` accepts. `public` applies the privacy rules. */
 export type ServerProfile = "full" | "public";
 
@@ -184,8 +254,11 @@ export function readyDeadline(
  * `refused` is a server that answered 401: it is up and holding the port, it
  * just wants a different token. Folding it into `down` would make `start()`
  * spawn a second process that can only fail to bind.
+ *
+ * `occupied` is the same trap with a stranger in the chair: something answers
+ * HTTP on the port, but not as obsearch.
  */
-type Reachability = "up" | "refused" | "down";
+type Reachability = "up" | "refused" | "occupied" | "down";
 
 /**
  * The environment for a spawned server: ours, plus the access token.
@@ -308,6 +381,11 @@ export class ServerProcess {
         "access token. Restart it with the token from settings, or paste its token there."
       );
     }
+    if (found === "occupied") {
+      const target = serveTarget(endpoint);
+      if (target) throw new PortInUse(target.host, target.port);
+      throw new Error(`Something other than obsearch is answering at ${endpoint}.`);
+    }
     if (found === "up") {
       this.setState("running");
       return this.isOwned()
@@ -420,7 +498,7 @@ export class ServerProcess {
     });
 
     try {
-      await this.waitUntilReady(child, program, target.port);
+      await this.waitUntilReady(child, program, target);
     } catch (error) {
       this.trace("error", `not ready: ${(error as Error).message}`);
       this.stop();
@@ -464,7 +542,7 @@ export class ServerProcess {
   private async waitUntilReady(
     child: ChildProcess,
     program: string,
-    port: number,
+    target: ServeTarget,
   ): Promise<void> {
     const startedAt = Date.now();
     this.lastActivityAt = startedAt;
@@ -480,12 +558,15 @@ export class ServerProcess {
         throw new Error(`Could not run "${program}": ${this.spawnError.message}`);
       }
       if (child.exitCode !== null || child.signalCode !== null) {
-        throw new Error(this.exitReason(port));
+        throw this.exitReason(target);
       }
       // `refused` counts: our own server is up. A token mismatch with a server
       // we just started cannot happen, and if it somehow did, every request
       // would say so far more usefully than a 30-second timeout.
-      if ((await this.reachable()) !== "down") {
+      // `occupied` is not ready: a stranger holds the port, and our child will
+      // exit on the bind error, which the check above then reports.
+      const state = await this.reachable();
+      if (state === "up" || state === "refused") {
         this.trace("info", `ready after ${Date.now() - startedAt} ms`);
         return;
       }
@@ -499,7 +580,9 @@ export class ServerProcess {
       await this.probe();
       return "up";
     } catch (error) {
-      return error instanceof ObsearchUnauthorized ? "refused" : "down";
+      if (error instanceof ObsearchUnauthorized) return "refused";
+      if (error instanceof ObsearchEndpointOccupied) return "occupied";
+      return "down";
     }
   }
 
@@ -511,21 +594,35 @@ export class ServerProcess {
    * endpoint looks alive, but it is not obsearch — a stale process holding the
    * port, or a `serve` in a terminal on a different transport.
    */
-  private exitReason(port: number): string {
-    if (/EADDRINUSE|address already in use/i.test(this.stderr)) {
-      return (
-        `Port ${port} is already in use — something is listening there, but it is ` +
-        "not answering as obsearch. Stop that process, or point the endpoint at " +
-        `a different port.${this.stderrTail()}`
-      );
+  private exitReason(target: ServeTarget): Error {
+    // Windows words it differently: WSAEADDRINUSE is errno 10048, "only one
+    // usage of each socket address ... is normally permitted".
+    if (
+      /EADDRINUSE|address already in use|Errno 10048|only one usage of each socket address/i.test(
+        this.stderr,
+      )
+    ) {
+      return new PortInUse(target.host, target.port, this.stderrTail());
     }
-    return `obsearch exited immediately.${this.stderrTail()}`;
+    return new Error(`obsearch exited immediately.${this.stderrTail()}`);
   }
 
-  /** The last couple of stderr lines — the actionable part of a Python traceback. */
+  /**
+   * The actionable part of stderr: the last line logged as an error, else the
+   * last couple of lines (the tail of a Python traceback).
+   *
+   * Uvicorn logs a bind failure and then three lines of orderly shutdown, so a
+   * plain tail showed "Application shutdown complete." and hid the cause.
+   */
   private stderrTail(): string {
-    const lines = this.stderr.trim().split("\n").filter(Boolean).slice(-2);
-    return lines.length ? ` ${lines.join(" ")}` : "";
+    const lines = this.stderr
+      .trim()
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const error = lines.filter((line) => /^(ERROR|CRITICAL)\b/.test(line)).pop();
+    const tail = error ? [error] : lines.slice(-2);
+    return tail.length ? ` ${tail.join(" ")}` : "";
   }
 
   private setState(state: ServerState) {

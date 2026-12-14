@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { validateEndpoint } from "../src/endpoint";
-import { ObsearchClient, ObsearchUnauthorized, parseRpcBody } from "../src/mcp-client";
+import {
+  ObsearchClient,
+  ObsearchEndpointOccupied,
+  ObsearchUnauthorized,
+  ObsearchUnreachable,
+  parseRpcBody,
+} from "../src/mcp-client";
 
 describe("validateEndpoint", () => {
   it("accepts loopback endpoints, in every form one gets written", () => {
@@ -244,6 +250,23 @@ describe("ObsearchClient logging", () => {
     expect(lines).toContain("tools/call: HTTP 404");
     expect(lines.some((l) => l.includes("session stale") && l.includes("retrying"))).toBe(true);
     expect(lines.some((l) => /^index_status → ok \d+ B in \d+ ms$/.test(l))).toBe(true);
+  });
+
+  it("reports a 404 to initialize as another program on the port, without retrying", async () => {
+    // No session was sent, so nothing can have gone stale: whatever answered is
+    // not obsearch. This is what a foreign server on 127.0.0.1:9000 looks like.
+    let posts = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      posts += 1;
+      return new Response("Not Found", { status: 404 });
+    });
+    const client = new ObsearchClient("http://127.0.0.1:9010/mcp");
+
+    const failure = client.indexStatus();
+    await expect(failure).rejects.toBeInstanceOf(ObsearchEndpointOccupied);
+    // Still an "unreachable" to every view that only knows that class.
+    await expect(failure).rejects.toBeInstanceOf(ObsearchUnreachable);
+    expect(posts).toBe(1);
   });
 
   it("logs a tool error by length, not by its text", async () => {

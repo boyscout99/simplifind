@@ -178,3 +178,45 @@ export function confirmInstallUv(app: App, program: string): Promise<boolean> {
     },
   });
 }
+
+/**
+ * Offer to move the endpoint to a free port; resolves true for "Use port N".
+ *
+ * Asked, never done silently: the endpoint is shared with every other MCP
+ * client pointed at this server, and those would break without a word if the
+ * plugin quietly moved. The new endpoint is shown with a copy button so
+ * updating them is one paste.
+ */
+export function confirmOtherPort(
+  app: App,
+  taken: number,
+  nextEndpoint: string,
+  nextPort: number,
+  detail: string,
+): Promise<boolean> {
+  return confirm(app, {
+    title: `Port ${taken} is in use`,
+    cta: `Use port ${nextPort}`,
+    build: (el) => {
+      el.createEl("p", {
+        text:
+          `Another program is already listening on port ${taken}, so obsearch can't start there. ` +
+          `Port ${nextPort} is free.`,
+      });
+      if (detail) el.createEl("p", { cls: "obsearch-confirm-command" }).createEl("code", { text: detail });
+      const row = el.createDiv({ cls: "obsearch-install-row" });
+      row.createEl("strong", { text: "New endpoint: " });
+      row.createEl("code", { text: nextEndpoint });
+      const copy = row.createEl("button", { text: "Copy" });
+      copy.addEventListener("click", () => {
+        void navigator.clipboard.writeText(nextEndpoint).then(() => copy.setText("Copied"));
+      });
+      el.createEl("p", {
+        cls: "mod-warning",
+        text:
+          "This changes the MCP endpoint in settings. Any other MCP client configured " +
+          `for port ${taken} (Claude Code, Claude Desktop, …) needs the new endpoint too.`,
+      });
+    },
+  });
+}
